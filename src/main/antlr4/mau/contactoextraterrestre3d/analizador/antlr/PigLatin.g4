@@ -1,11 +1,10 @@
-
 grammar PigLatin;
 
 // PARSER
     programa: importacion* seccionVariables? seccionPrincipal EOF;
 
     // Secciones
-        importacion: IMPORT ID (PUNTO ID)+ PUNTO_COMA?;
+        importacion: IMPORT ID (PUNTO ID)+ PUNTO_COMA;
         seccionVariables: VARIABILES MAYOR declaracionGlobal*;
         declaracionGlobal: declaracionVariable
                 | declaracionArreglo;
