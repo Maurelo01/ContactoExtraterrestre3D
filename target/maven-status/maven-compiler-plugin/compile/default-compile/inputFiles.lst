@@ -91,10 +91,14 @@
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/base/TipoError.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/base/TipoLenguaje.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/base/VerificadorPrueba.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/CategoriaSimbolo.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/CategoriaTipo.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/ConsultaTablaTipos.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/EntradaTipo.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/FirmaSobrecarga.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/PruebaSimbolo.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/PruebaTablaTipos.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/Simbolo.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/TablaTipos.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/target/generated-sources/antlr4/mau/contactoextraterrestre3d/analizador/antlr/PigLatinBaseVisitor.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/target/generated-sources/antlr4/mau/contactoextraterrestre3d/analizador/antlr/PigLatinLexer.java
