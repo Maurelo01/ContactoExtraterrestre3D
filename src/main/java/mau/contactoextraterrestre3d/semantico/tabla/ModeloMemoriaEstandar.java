@@ -1,0 +1,80 @@
+package mau.contactoextraterrestre3d.semantico.tabla;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.OptionalInt;
+import mau.contactoextraterrestre3d.ast.expresion.Expresion;
+import mau.contactoextraterrestre3d.ast.tipo.TipoPasoParametro;
+import mau.contactoextraterrestre3d.base.AlertadorError;
+
+public final class ModeloMemoriaEstandar implements ModeloMemoria
+{
+    private static final int SLOTS_REFERENCIA = 1;
+    private final EvaluadorDimensionConstante evaluadorDimension;
+    private final int offsetBaseClaseRaiz;
+
+    public ModeloMemoriaEstandar()
+    {
+        this(new EvaluadorDimensionConstante(), 0);
+    }
+
+    public ModeloMemoriaEstandar(EvaluadorDimensionConstante evaluadorDimension, int offsetBaseClaseRaiz)
+    {
+        this.evaluadorDimension = Objects.requireNonNull(evaluadorDimension, "El evaluador de dimensiones es obligatorio");
+        if (offsetBaseClaseRaiz < 0) throw new IllegalArgumentException("El offset base de clase raiz no puede ser negativo");
+        this.offsetBaseClaseRaiz = offsetBaseClaseRaiz;
+    }
+
+    @Override
+    public int tamañoVariable(EntradaTipo tipo, List<Expresion> dimensiones, AlertadorError alertador)
+    {
+        return calcularTamañoVecino(tipo, dimensiones, alertador);
+    }
+
+    @Override
+    public int tamañoParametro(EntradaTipo tipo, TipoPasoParametro modoPaso)
+    {
+        Objects.requireNonNull(tipo, "El tipo del parametro es obligatorio");
+        TipoPasoParametro modo = modoPaso == null ? TipoPasoParametro.VALOR : modoPaso;
+        if (modo != TipoPasoParametro.VALOR) return SLOTS_REFERENCIA;
+        return tipo.slotsEnPila();
+    }
+
+    @Override
+    public int tamañoCampoEstructura(EntradaTipo tipo, List<Expresion> dimensiones, AlertadorError alertador)
+    {
+        return calcularTamañoVecino(tipo, dimensiones, alertador);
+    }
+
+    @Override
+    public int tamañoAtributoClase(EntradaTipo tipo)
+    {
+        Objects.requireNonNull(tipo, "El tipo del atributo es obligatorio");
+        return tipo.slotsEnPila();
+    }
+
+    @Override
+    public int slotsReservadosThis()
+    {
+        return SLOTS_REFERENCIA;
+    }
+
+    @Override
+    public int offsetBaseClaseRaiz()
+    {
+        return offsetBaseClaseRaiz;
+    }
+
+    private int calcularTamañoVecino(EntradaTipo tipo, List<Expresion> dimensiones, AlertadorError alertador)
+    {
+        Objects.requireNonNull(tipo, "El tipo es obligatorio");
+        if (dimensiones == null || dimensiones.isEmpty()) return tipo.slotsEnPila();
+
+        OptionalInt totalElementos = evaluadorDimension.calcularTotalElementos(dimensiones, alertador);
+        EntradaTipo elemento = tipo.esArreglo() ? tipo.tipoBase() : tipo;
+        int tamañoElemento = Math.max(1, elemento.slotsEnPila());
+
+        if (totalElementos.isEmpty()) return tamañoElemento;
+        return totalElementos.getAsInt() * tamañoElemento;
+    }
+}
