@@ -1,16 +1,11 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- */
-
 package mau.contactoextraterrestre3d;
 
-/**
- *
- * @author mauricio
- */
+import javax.swing.SwingUtilities;
+import mau.contactoextraterrestre3d.ui.VentanaPrincipal;
+
 public class ContactoExtraterrestre3D {
 
     public static void main(String[] args) {
-        System.out.println("Hello World!");
+        SwingUtilities.invokeLater(() -> new VentanaPrincipal().setVisible(true));
     }
 }

@@ -24,7 +24,7 @@ public final class FormateadorTablasConsola implements FormateadorTablas
         String separador = construirSeparador(anchos);
 
         StringBuilder sb = new StringBuilder();
-        sb.append("=== ").append(tabla.titulo()).append(" (").append(tabla.totalFilas()).append(" filas) ===\n");
+        sb.append("--- ").append(tabla.titulo()).append(" (").append(tabla.totalFilas()).append(" filas) ---\n");
         sb.append(separador).append('\n');
         sb.append(formatearFila(tabla.columnas(), anchos)).append('\n');
         sb.append(separador).append('\n');
@@ -72,10 +72,10 @@ public final class FormateadorTablasConsola implements FormateadorTablas
 
     private String construirSeparador(int[] anchos)
     {
-        StringBuilder sb = new StringBuilder("+");
+        StringBuilder sb = new StringBuilder("-");
         for (int ancho : anchos)
         {
-            sb.append("-".repeat(ancho + 2)).append('+');
+            sb.append("-".repeat(ancho + 2)).append('-');
         }
         return sb.toString();
     }
