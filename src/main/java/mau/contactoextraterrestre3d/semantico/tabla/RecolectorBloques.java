@@ -37,7 +37,8 @@ final class RecolectorBloques implements VisitanteSentencia<Void>
 
     private void procesarBloquePrincipal(TareaCuerpo tarea)
     {
-        ctx.tablaSimbolos().entrarAmbito("MAIOR");
+        Ambito ambitoMaior = ctx.tablaSimbolos().entrarAmbito("MAIOR");
+        ctx.vincularNodoAmbito(tarea.cuerpo(), ambitoMaior);
         ctx.calculador().iniciarBloquePrincipal("MAIOR");
 
         visitarContenidoBloque(tarea.cuerpo());
@@ -93,7 +94,8 @@ final class RecolectorBloques implements VisitanteSentencia<Void>
     private void visitarRama(String nombreAmbito, Sentencia rama)
     {
         if (rama == null) return;
-        ctx.tablaSimbolos().entrarAmbito(nombreAmbito);
+        Ambito ambitoRama = ctx.tablaSimbolos().entrarAmbito(nombreAmbito);
+        ctx.vincularNodoAmbito(rama, ambitoRama);
         if (rama instanceof Bloque bloque) visitarContenidoBloque(bloque);
         else rama.aceptar(this);
         ctx.tablaSimbolos().salirAmbito();
@@ -113,6 +115,7 @@ final class RecolectorBloques implements VisitanteSentencia<Void>
 
         Ambito ambitoEst = ctx.tablaSimbolos().entrarAmbito(est.nombre());
         ctx.vincularEstructura(est, tipoEst, ambitoEst);
+        ctx.vincularNodoAmbito(est, ambitoEst);
         ctx.calculador().iniciarEstructura(est.nombre());
 
         for (DeclaracionVariable campo : est.campos())
@@ -130,7 +133,8 @@ final class RecolectorBloques implements VisitanteSentencia<Void>
     @Override
     public Void visitarBloque(Bloque nodo)
     {
-        ctx.tablaSimbolos().entrarAmbito("bloque");
+        Ambito ambitoBloque = ctx.tablaSimbolos().entrarAmbito("bloque");
+        ctx.vincularNodoAmbito(nodo, ambitoBloque);
         visitarContenidoBloque(nodo);
         ctx.tablaSimbolos().salirAmbito();
         return null;
@@ -168,7 +172,8 @@ final class RecolectorBloques implements VisitanteSentencia<Void>
     @Override
     public Void visitarSeleccion(SentenciaSeleccion nodo)
     {
-        ctx.tablaSimbolos().entrarAmbito("seleccion");
+        Ambito ambitoSeleccion = ctx.tablaSimbolos().entrarAmbito("seleccion");
+        ctx.vincularNodoAmbito(nodo, ambitoSeleccion);
         for (RamaCaso caso : nodo.casos())
         {
             for (Sentencia sentencia : caso.sentencias())
@@ -183,7 +188,8 @@ final class RecolectorBloques implements VisitanteSentencia<Void>
     @Override
     public Void visitarPara(SentenciaPara nodo)
     {
-        ctx.tablaSimbolos().entrarAmbito("para");
+        Ambito ambitoPara = ctx.tablaSimbolos().entrarAmbito("para");
+        ctx.vincularNodoAmbito(nodo, ambitoPara);
         if (nodo.inicializacion() != null) nodo.inicializacion().aceptar(this);
         if (nodo.cuerpo() instanceof Bloque bloque) visitarContenidoBloque(bloque);
         else if (nodo.cuerpo() != null) nodo.cuerpo().aceptar(this);
@@ -192,7 +198,8 @@ final class RecolectorBloques implements VisitanteSentencia<Void>
     }
 
     @Override
-    public Void visitarMientras(SentenciaMientras nodo) {
+    public Void visitarMientras(SentenciaMientras nodo)
+    {
         visitarRama("mientras", nodo.cuerpo());
         return null;
     }

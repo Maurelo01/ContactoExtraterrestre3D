@@ -62,6 +62,7 @@ final class RecolectorFirmas implements VisitanteDeclaracion<Void>
             ctx.tablaSimbolos().salirAmbito();
 
             ctx.vincularAmbitoInvocable(simboloFn, ambitoFn);
+            ctx.vincularNodoAmbito(nodo, ambitoFn);
             ctx.encolarTarea(new TareaCuerpo(TareaCuerpo.TipoTarea.FUNCION, simboloFn, null, ambitoFn, nodo.parametros(), nodo.contenido(), nodo.posicion()));
         }
         return null;
@@ -108,6 +109,7 @@ final class RecolectorFirmas implements VisitanteDeclaracion<Void>
             ctx.tablaSimbolos().salirAmbito();
 
             ctx.vincularAmbitoInvocable(simboloCtor, ambitoCtor);
+            ctx.vincularNodoAmbito(nodo, ambitoCtor);
             ctx.encolarTarea(new TareaCuerpo(TareaCuerpo.TipoTarea.CONSTRUCTOR, simboloCtor, tipoClaseActual, ambitoCtor, nodo.parametros(), nodo.contenido(), nodo.posicion()));
         }
         return null;
@@ -127,6 +129,7 @@ final class RecolectorFirmas implements VisitanteDeclaracion<Void>
             ctx.tablaSimbolos().salirAmbito();
 
             ctx.vincularAmbitoInvocable(simboloMetodo, ambitoMetodo);
+            ctx.vincularNodoAmbito(nodo, ambitoMetodo);
             ctx.encolarTarea(new TareaCuerpo(TareaCuerpo.TipoTarea.METODO, simboloMetodo, tipoClaseActual, ambitoMetodo, nodo.parametros(), nodo.contenido(), nodo.posicion()));
         }
         return null;

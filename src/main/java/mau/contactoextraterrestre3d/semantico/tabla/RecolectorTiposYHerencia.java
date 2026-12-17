@@ -29,7 +29,7 @@ final class RecolectorTiposYHerencia
         enlazarHerenciaClases();
         calcularLayoutsTipos();
     }
-
+    
     private void registrarTiposNivelSuperior(List<UnidadCompilacion> unidades)
     {
         TablaTipos tablaTipos = ctx.tablaTipos();
@@ -37,15 +37,16 @@ final class RecolectorTiposYHerencia
 
         for (UnidadCompilacion unidad : unidades)
         {
+            String paquete = ctx.inferirPaquete(unidad);
             for (Declaracion decl : unidad.declaraciones())
             {
-                if (decl instanceof DeclaracionEstructura est) registrarEstructuraGlobal(est, tablaTipos, tablaSimbolos);
-                else if (decl instanceof DeclaracionClase clase) registrarClaseGlobal(clase, tablaTipos, tablaSimbolos);
+                if (decl instanceof DeclaracionEstructura est) registrarEstructuraGlobal(est, paquete, tablaTipos, tablaSimbolos);
+                else if (decl instanceof DeclaracionClase clase) registrarClaseGlobal(clase, paquete, tablaTipos, tablaSimbolos);
             }
         }
     }
 
-    private void registrarEstructuraGlobal(DeclaracionEstructura est, TablaTipos tablaTipos, TablaSimbolos tablaSimbolos)
+    private void registrarEstructuraGlobal(DeclaracionEstructura est, String paquete, TablaTipos tablaTipos, TablaSimbolos tablaSimbolos)
     {
         if (tablaTipos.existeEnAmbito(est.nombre(), TablaTipos.AMBITO_GLOBAL))
         {
@@ -60,10 +61,12 @@ final class RecolectorTiposYHerencia
         tablaSimbolos.salirAmbito();
 
         ctx.vincularEstructura(est, tipoEst, ambitoEst);
+        ctx.vincularPaqueteTipo(tipoEst, paquete);
+        ctx.vincularNodoAmbito(est, ambitoEst);
         ordenEstructuras.add(est);
     }
 
-    private void registrarClaseGlobal(DeclaracionClase clase, TablaTipos tablaTipos, TablaSimbolos tablaSimbolos)
+    private void registrarClaseGlobal(DeclaracionClase clase, String paquete, TablaTipos tablaTipos, TablaSimbolos tablaSimbolos)
     {
         if (tablaTipos.existeEnAmbito(clase.nombre(), TablaTipos.AMBITO_GLOBAL))
         {
@@ -78,9 +81,11 @@ final class RecolectorTiposYHerencia
         tablaSimbolos.salirAmbito();
 
         ctx.vincularClase(clase, tipoClase, ambitoClase);
+        ctx.vincularPaqueteTipo(tipoClase, paquete);
+        ctx.vincularNodoAmbito(clase, ambitoClase);
         ordenClases.add(clase);
     }
-
+    
     private void enlazarHerenciaClases()
     {
         TablaTipos tablaTipos = ctx.tablaTipos();
