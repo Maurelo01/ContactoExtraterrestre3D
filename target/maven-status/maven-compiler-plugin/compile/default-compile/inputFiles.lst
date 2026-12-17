@@ -109,7 +109,6 @@
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/FormateadorTablasConsola.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/ModeloMemoria.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/ModeloMemoriaEstandar.java
-/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/PruebaIntegracionTablaSimbolos.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/RecolectorBloques.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/RecolectorFirmas.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/RecolectorTiposYHerencia.java
@@ -120,6 +119,10 @@
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/TablaTipos.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/TareaCuerpo.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/TipoEspacioDireccion.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/VentanaPrincipal.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/controlador/ControladorIde.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/modelo/ModeloTablaTabular.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/modelo/ResultadoCompilacionIde.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/target/generated-sources/antlr4/mau/contactoextraterrestre3d/analizador/antlr/PigLatinBaseVisitor.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/target/generated-sources/antlr4/mau/contactoextraterrestre3d/analizador/antlr/PigLatinLexer.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/target/generated-sources/antlr4/mau/contactoextraterrestre3d/analizador/antlr/PigLatinParser.java
