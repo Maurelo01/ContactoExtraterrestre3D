@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import mau.contactoextraterrestre3d.ast.NodoAst;
+import mau.contactoextraterrestre3d.ast.UnidadCompilacion;
 import mau.contactoextraterrestre3d.ast.declaracion.DeclaracionClase;
 import mau.contactoextraterrestre3d.ast.declaracion.DeclaracionEstructura;
 import mau.contactoextraterrestre3d.ast.tipo.TipoReferencia;
@@ -26,6 +28,8 @@ final class ContextoConstruccionTabla
     private final Map<Integer, DeclaracionEstructura> declEstructuraPorIdTipo = new HashMap<>();
     private final Map<Integer, Ambito> ambitosPorIdTipo = new HashMap<>();
     private final Map<Integer, Ambito> ambitosPorIdSimbolo = new HashMap<>();
+    private final Map<NodoAst, Ambito> ambitosPorNodo = new IdentityHashMap<>();
+    private final Map<Integer, String> paquetesPorIdTipo = new HashMap<>();
     private final List<TareaCuerpo> tareasCuerpos = new ArrayList<>();
     private int tamañoMarcoPrincipal = 0;
 
@@ -108,6 +112,16 @@ final class ContextoConstruccionTabla
         declEstructuraPorIdTipo.put(tipo.id(), decl);
         ambitosPorIdTipo.put(tipo.id(), ambito);
     }
+    
+    void vincularNodoAmbito(NodoAst nodo, Ambito ambito)
+    {
+        if (nodo != null && ambito != null) ambitosPorNodo.put(nodo, ambito);
+    }
+
+    void vincularPaqueteTipo(EntradaTipo tipo, String paquete)
+    {
+        if (tipo != null) paquetesPorIdTipo.put(tipo.id(), paquete == null ? "" : paquete);
+    }
 
     void vincularAmbitoInvocable(Simbolo simbolo, Ambito ambito)
     {
@@ -163,9 +177,29 @@ final class ContextoConstruccionTabla
     {
         return Collections.unmodifiableList(tareasCuerpos);
     }
+    
+    String inferirPaquete(UnidadCompilacion unidad)
+    {
+        if (unidad.paquete() != null && !unidad.paquete().isBlank()) return unidad.paquete().trim();
+        String archivo = unidad.posicion().rutaArchivo();
+        if (archivo == null || archivo.isBlank()) return "";
+        String normalizado = archivo.replace('\\', '/');
+        int ultimaBarra = normalizado.lastIndexOf('/');
+        if (ultimaBarra <= 0) return "";
+        String directorio = normalizado.substring(0, ultimaBarra);
+        String[] segmentos = directorio.split("/");
+        StringBuilder sb = new StringBuilder();
+        for (String seg : segmentos)
+        {
+            if (seg.isEmpty() || seg.equals(".") || seg.endsWith(":")) continue;
+            if (sb.length() > 0) sb.append('.');
+            sb.append(seg);
+        }
+        return sb.toString();
+    }
 
     ResultadoTablaSimbolos construirResultado()
     {
-        return new ResultadoTablaSimbolos(tablaTipos, tablaSimbolos, ambitosPorIdTipo, ambitosPorIdSimbolo, calculador.tamañoGlobalTotal(), tamañoMarcoPrincipal);
+        return new ResultadoTablaSimbolos(tablaTipos, tablaSimbolos, ambitosPorIdTipo, ambitosPorIdSimbolo, ambitosPorNodo, paquetesPorIdTipo, calculador.tamañoGlobalTotal(), tamañoMarcoPrincipal);
     }
 }
