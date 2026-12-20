@@ -9,6 +9,7 @@ public interface ConsultaTablaTipos
     List<EntradaTipo> listarTipos();
     Optional<EntradaTipo> buscarPorId(int id);
     Optional<EntradaTipo> buscarPorNombre(String nombre, String ambito);
+    EntradaTipo obtenerOCrearArreglo(EntradaTipo tipoBase, int dimensiones);
     EntradaTipo obtenerPrimitivo(TipoPrimitivo primitivo);
     EntradaTipo tipoNulo();
     EntradaTipo tipoError();

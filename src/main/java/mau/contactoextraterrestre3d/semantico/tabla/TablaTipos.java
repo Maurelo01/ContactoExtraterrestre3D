@@ -44,7 +44,8 @@ public final class TablaTipos implements ConsultaTablaTipos
     {
         return registrarTipoUsuario(nombre, CategoriaTipo.CLASE, ambito, posicion);
     }
-
+    
+    @Override
     public EntradaTipo obtenerOCrearArreglo(EntradaTipo tipoBase, int dimensiones)
     {
         Objects.requireNonNull(tipoBase, "El tipo base del arreglo es obligatorio");
