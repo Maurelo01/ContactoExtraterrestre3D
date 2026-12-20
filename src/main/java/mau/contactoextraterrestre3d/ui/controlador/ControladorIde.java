@@ -14,11 +14,13 @@ import mau.contactoextraterrestre3d.base.ArchivoFuente;
 import mau.contactoextraterrestre3d.base.ErrorCompilacion;
 import mau.contactoextraterrestre3d.base.TipoLenguaje;
 import mau.contactoextraterrestre3d.semantico.tabla.AdaptadorTablasVista;
-import mau.contactoextraterrestre3d.semantico.tabla.ConstructorTablaSimbolos;
 import mau.contactoextraterrestre3d.semantico.tabla.FormateadorTablas;
 import mau.contactoextraterrestre3d.semantico.tabla.FormateadorTablasConsola;
 import mau.contactoextraterrestre3d.semantico.tabla.ResultadoTablaSimbolos;
 import mau.contactoextraterrestre3d.semantico.tabla.TablaTabular;
+import mau.contactoextraterrestre3d.semantico.verificacion.AdaptadorSemanticaVista;
+import mau.contactoextraterrestre3d.semantico.verificacion.AnalizadorSemantico;
+import mau.contactoextraterrestre3d.semantico.verificacion.ResultadoAnalisisSemantico;
 import mau.contactoextraterrestre3d.ui.modelo.ResultadoCompilacionIde;
 
 public final class ControladorIde
@@ -26,20 +28,22 @@ public final class ControladorIde
     private static final Pattern PATRON_ERROR = Pattern.compile("^\\[([^\\]]+)\\]\\s*\\((.+):(\\d+):(\\d+)\\)\\s*(.*)$");
 
     private final ServicioAnalisis servicioAnalisis;
-    private final ConstructorTablaSimbolos constructorTablas;
+    private final AnalizadorSemantico analizadorSemantico;
     private final AdaptadorTablasVista adaptadorTablas;
+    private final AdaptadorSemanticaVista adaptadorSemantica;
     private final FormateadorTablas formateador;
 
     public ControladorIde()
     {
-        this(new ServicioAnalisis(), new ConstructorTablaSimbolos(), new AdaptadorTablasVista(), new FormateadorTablasConsola());
+        this(new ServicioAnalisis(), new AnalizadorSemantico(), new AdaptadorTablasVista(), new AdaptadorSemanticaVista(), new FormateadorTablasConsola());
     }
 
-    public ControladorIde(ServicioAnalisis servicioAnalisis, ConstructorTablaSimbolos constructorTablas, AdaptadorTablasVista adaptadorTablas, FormateadorTablas formateador)
+    public ControladorIde(ServicioAnalisis servicioAnalisis, AnalizadorSemantico analizadorSemantico, AdaptadorTablasVista adaptadorTablas, AdaptadorSemanticaVista adaptadorSemantica, FormateadorTablas formateador)
     {
         this.servicioAnalisis = Objects.requireNonNull(servicioAnalisis, "El servicio de analisis es obligatorio");
-        this.constructorTablas = Objects.requireNonNull(constructorTablas, "El constructor de tablas es obligatorio");
+        this.analizadorSemantico = Objects.requireNonNull(analizadorSemantico, "El analizador semantico es obligatorio");
         this.adaptadorTablas = Objects.requireNonNull(adaptadorTablas, "El adaptador de tablas es obligatorio");
+        this.adaptadorSemantica = Objects.requireNonNull(adaptadorSemantica, "El adaptador de semantica es obligatorio");
         this.formateador = Objects.requireNonNull(formateador, "El formateador de tablas es obligatorio");
     }
 
@@ -49,16 +53,18 @@ public final class ControladorIde
 
         AlertadorErrorMemoria alertador = new AlertadorErrorMemoria();
         List<UnidadCompilacion> unidades = servicioAnalisis.analizarProyecto(archivos, alertador);
-        ResultadoTablaSimbolos resultadoTablas = constructorTablas.construir(unidades, alertador);
+        ResultadoAnalisisSemantico resultadoSemantico = analizadorSemantico.analizar(unidades, alertador);
+        ResultadoTablaSimbolos resultadoTablas = resultadoSemantico.tablas();
 
-        TablaTabular tablaTipos = adaptadorTablas.construirTablaTipos(resultadoTablas.tablaTipos());
+        TablaTabular tablaTipos = adaptadorTablas.construirTablaTipos(resultadoTablas);
         TablaTabular tablaSimbolos = adaptadorTablas.construirTablaSimbolos(resultadoTablas.tablaSimbolos());
+        TablaTabular tablaAnotaciones = adaptadorSemantica.construirTablaAnotaciones(resultadoSemantico.anotaciones());
         List<ErrorCompilacion> errores = alertador.obtenerErrores();
         TablaTabular tablaErrores = construirTablaErrores(errores);
 
-        String resumen = construirResumenConsola(archivos.size(), unidades.size(), errores, resultadoTablas);
+        String resumen = construirResumenConsola(archivos.size(), unidades.size(), errores, resultadoSemantico);
 
-        return new ResultadoCompilacionIde(archivos.size(), unidades, resultadoTablas, tablaTipos, tablaSimbolos, tablaErrores, errores, resumen);
+        return new ResultadoCompilacionIde(archivos.size(), unidades, resultadoSemantico, tablaTipos, tablaSimbolos, tablaAnotaciones, tablaErrores, errores, resumen);
     }
 
     public Optional<TipoLenguaje> detectarLenguaje(Path ruta)
@@ -152,8 +158,9 @@ public final class ControladorIde
         return List.of(new ArchivoFuente(Path.of("Main.pig"), TipoLenguaje.PIG_LATIN, codigoPig), new ArchivoFuente(Path.of("Funciones.y"), TipoLenguaje.Y, codigoY), new ArchivoFuente(Path.of("Animal.z"), TipoLenguaje.ZETARIANO, codigoAnimal), new ArchivoFuente(Path.of("Perro.z"), TipoLenguaje.ZETARIANO, codigoPerro));
     }
 
-    private String construirResumenConsola(int totalArchivos, int totalUnidades, List<ErrorCompilacion> errores, ResultadoTablaSimbolos resultadoTablas)
+    private String construirResumenConsola(int totalArchivos, int totalUnidades, List<ErrorCompilacion> errores, ResultadoAnalisisSemantico resultadoSemantico)
     {
+        ResultadoTablaSimbolos tablas = resultadoSemantico.tablas();
         StringBuilder salida = new StringBuilder();
         salida.append("Archivos analizados: ").append(totalArchivos).append(" | AST construidos: ").append(totalUnidades).append(" | Errores: ").append(errores.size()).append("\n\n");
 
@@ -167,7 +174,10 @@ public final class ControladorIde
             salida.append('\n');
         }
 
-        salida.append(formateador.formatearResumen(resultadoTablas));
+        salida.append(formateador.formatearResumen(tablas));
+        salida.append("Nodos AST vinculados a ambitos: ").append(tablas.ambitosPorNodo().size()).append('\n');
+        salida.append("Anotaciones semanticas registradas: ").append(resultadoSemantico.anotaciones().listarAnotaciones().size()).append('\n');
+        salida.append("Conversiones implicitas registradas: ").append(resultadoSemantico.anotaciones().listarConversiones().size()).append('\n');
         return salida.toString();
     }
 
