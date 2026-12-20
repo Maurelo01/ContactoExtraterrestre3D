@@ -31,7 +31,11 @@ public final class AnalizadorSemantico
         ReglasTipos reglasTipos = new ReglasTipos(tablas.tablaTipos());
         ResolucionSobrecarga resolucionSobrecarga = new ResolucionSobrecarga(reglasTipos);
 
+        ValidadorEstructuraProyecto validadorEstructura = new ValidadorEstructuraProyecto(tablas, reglasTipos);
+        ResultadoEstructuraProyecto estructura = validadorEstructura.validar(unidades, alertador);
+
         Objects.requireNonNull(resolucionSobrecarga);
+        Objects.requireNonNull(estructura);
 
         return new ResultadoAnalisisSemantico(tablas, anotaciones);
     }
