@@ -28,14 +28,17 @@ public final class AnalizadorSemantico
 
         ResultadoTablaSimbolos tablas = constructorTablas.construir(unidades, alertador);
         AnotacionesSemanticas anotaciones = new AnotacionesSemanticas();
+
         ReglasTipos reglasTipos = new ReglasTipos(tablas.tablaTipos());
         ResolucionSobrecarga resolucionSobrecarga = new ResolucionSobrecarga(reglasTipos);
 
         ValidadorEstructuraProyecto validadorEstructura = new ValidadorEstructuraProyecto(tablas, reglasTipos);
         ResultadoEstructuraProyecto estructura = validadorEstructura.validar(unidades, alertador);
 
-        Objects.requireNonNull(resolucionSobrecarga);
-        Objects.requireNonNull(estructura);
+        ContextoVerificacion ctx = new ContextoVerificacion(tablas, reglasTipos, resolucionSobrecarga, estructura, validadorEstructura, anotaciones, alertador);
+        VerificadorExpresiones verifExpr = new VerificadorExpresiones(ctx);
+        VerificadorSentencias verifSent = new VerificadorSentencias(ctx, verifExpr);
+        verifSent.verificarProyecto(unidades);
 
         return new ResultadoAnalisisSemantico(tablas, anotaciones);
     }
