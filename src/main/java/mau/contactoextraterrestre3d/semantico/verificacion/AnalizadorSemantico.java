@@ -1,0 +1,38 @@
+package mau.contactoextraterrestre3d.semantico.verificacion;
+
+import java.util.List;
+import java.util.Objects;
+import mau.contactoextraterrestre3d.ast.UnidadCompilacion;
+import mau.contactoextraterrestre3d.base.AlertadorError;
+import mau.contactoextraterrestre3d.semantico.tabla.ConstructorTablaSimbolos;
+import mau.contactoextraterrestre3d.semantico.tabla.ResultadoTablaSimbolos;
+
+public final class AnalizadorSemantico
+{
+    private final ConstructorTablaSimbolos constructorTablas;
+
+    public AnalizadorSemantico()
+    {
+        this(new ConstructorTablaSimbolos());
+    }
+
+    public AnalizadorSemantico(ConstructorTablaSimbolos constructorTablas)
+    {
+        this.constructorTablas = Objects.requireNonNull(constructorTablas, "El constructor de tablas es obligatorio");
+    }
+
+    public ResultadoAnalisisSemantico analizar(List<UnidadCompilacion> unidades, AlertadorError alertador)
+    {
+        Objects.requireNonNull(unidades, "La lista de unidades es obligatoria");
+        Objects.requireNonNull(alertador, "El alertador de errores es obligatorio");
+
+        ResultadoTablaSimbolos tablas = constructorTablas.construir(unidades, alertador);
+        AnotacionesSemanticas anotaciones = new AnotacionesSemanticas();
+        ReglasTipos reglasTipos = new ReglasTipos(tablas.tablaTipos());
+        ResolucionSobrecarga resolucionSobrecarga = new ResolucionSobrecarga(reglasTipos);
+
+        Objects.requireNonNull(resolucionSobrecarga);
+
+        return new ResultadoAnalisisSemantico(tablas, anotaciones);
+    }
+}

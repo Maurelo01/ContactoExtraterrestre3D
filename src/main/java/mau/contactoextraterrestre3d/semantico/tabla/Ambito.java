@@ -30,7 +30,6 @@ public final class Ambito
         this.cerrado = false;
     }
 
-
     void agregarHijo(Ambito hijo)
     {
         hijos.add(Objects.requireNonNull(hijo, "El ambito hijo es obligatorio"));

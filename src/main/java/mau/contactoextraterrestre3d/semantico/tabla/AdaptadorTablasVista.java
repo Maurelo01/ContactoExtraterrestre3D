@@ -8,7 +8,8 @@ public final class AdaptadorTablasVista
 {
     private static final List<String> COLUMNAS_TIPOS = List.of( "ID", "Nombre", "Categoria", "TipoBase", "Padre", "Dim", "Slots/Tam", "Ambito");
     private static final List<String> COLUMNAS_SIMBOLOS = List.of("ID", "Nombre", "Categoria", "Tipo", "NumP", "ListP", "Dir", "Ambito", "Acceso", "ModoPaso", "Marco", "Estado");
-
+    private static final List<String> COLUMNAS_TIPOS_CON_PAQUETE = List.of("ID", "Nombre", "Categoria", "TipoBase", "Padre", "Dim", "Slots/Tam", "Ambito", "Paquete");
+    
     public TablaTabular construirTablaTipos(ConsultaTablaTipos tablaTipos)
     {
         Objects.requireNonNull(tablaTipos, "La tabla de tipos es obligatoria");
@@ -26,6 +27,28 @@ public final class AdaptadorTablasVista
                     t.ambito()));
         }
         return new TablaTabular("TABLA DE TIPOS", COLUMNAS_TIPOS, filas);
+    }
+    
+    public TablaTabular construirTablaTipos(ResultadoTablaSimbolos resultado)
+    {
+        Objects.requireNonNull(resultado, "El resultado de tablas es obligatorio");
+        List<List<String>> filas = new ArrayList<>();
+        for (EntradaTipo t : resultado.tablaTipos().listarTipos())
+        {
+            String paquete = resultado.paqueteDeTipo(t);
+            filas.add(List.of(
+                    String.valueOf(t.id()),
+                    t.nombre(),
+                    t.categoria().name(),
+                    t.textoTipoBase(),
+                    t.textoPadre(),
+                    t.textoDimensiones(),
+                    t.textoSlots(),
+                    t.ambito(),
+                    paquete.isEmpty() ? "—" : paquete
+            ));
+        }
+        return new TablaTabular("TABLA DE TIPOS", COLUMNAS_TIPOS_CON_PAQUETE, filas);
     }
 
     public TablaTabular construirTablaSimbolos(ConsultaTablaSimbolos tablaSimbolos)

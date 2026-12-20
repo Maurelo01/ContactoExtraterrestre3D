@@ -28,6 +28,7 @@ import mau.contactoextraterrestre3d.base.TipoLenguaje;
 import mau.contactoextraterrestre3d.ui.controlador.ControladorIde;
 import mau.contactoextraterrestre3d.ui.modelo.ModeloTablaTabular;
 import mau.contactoextraterrestre3d.ui.modelo.ResultadoCompilacionIde;
+import mau.contactoextraterrestre3d.ui.panel.PanelPruebaTipos;
 
 public class VentanaPrincipal extends javax.swing.JFrame
 {
@@ -39,6 +40,11 @@ public class VentanaPrincipal extends javax.swing.JFrame
     private final JTabbedPane pestañasCodigo = new JTabbedPane();
     private final ModeloTablaTabular modeloSimbolos = new ModeloTablaTabular("TABLA DE SIMBOLOS", List.of("ID", "Nombre", "Categoria", "Tipo"));
     private final ModeloTablaTabular modeloTipos = new ModeloTablaTabular("TABLA DE TIPOS", List.of("ID", "Nombre", "Categoria"));
+    private final ModeloTablaTabular modeloAnotaciones = new ModeloTablaTabular("ANOTACIONES SEMANTICAS", List.of("Archivo", "Linea", "Col", "Nodo", "Detalle", "Tipo Inferido", "Simbolo", "Conversion"));
+    private final ModeloTablaTabular modeloErrores = new ModeloTablaTabular("ERRORES", List.of("Tipo", "Archivo", "Linea", "Col", "Mensaje"));
+    private final JTable tablaAnotaciones = new JTable(modeloAnotaciones);
+    private final JTable tablaErrores = new JTable(modeloErrores);
+    private final PanelPruebaTipos panelPruebaTipos = new PanelPruebaTipos();
     private final JTable tablaSimbolos = new JTable(modeloSimbolos);
     private final JTable tablaTipos = new JTable(modeloTipos);
     private final JTextArea areaSalida = new JTextArea();
@@ -98,7 +104,10 @@ public class VentanaPrincipal extends javax.swing.JFrame
         JTabbedPane pestañasResultados = new JTabbedPane();
         pestañasResultados.addTab("Tabla de Simbolos", new JScrollPane(tablaSimbolos));
         pestañasResultados.addTab("Tabla de Tipos", new JScrollPane(tablaTipos));
-        pestañasResultados.addTab("Errores / Resumen", new JScrollPane(areaSalida));
+        pestañasResultados.addTab("Anotaciones Semanticas", new JScrollPane(tablaAnotaciones));
+        pestañasResultados.addTab("Errores", new JScrollPane(tablaErrores));
+        pestañasResultados.addTab("Pruebas Tipos", panelPruebaTipos);
+        pestañasResultados.addTab("Resumen", new JScrollPane(areaSalida));
 
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pestañasCodigo, pestañasResultados);
         split.setDividerLocation(340);
@@ -144,6 +153,9 @@ public class VentanaPrincipal extends javax.swing.JFrame
         pestañasCodigo.removeAll();
         modeloSimbolos.limpiar();
         modeloTipos.limpiar();
+        modeloAnotaciones.limpiar();
+        modeloErrores.limpiar();
+        panelPruebaTipos.limpiar();
         areaSalida.setText("");
         lblEstado.setText("Limpio");
     }
@@ -200,6 +212,9 @@ public class VentanaPrincipal extends javax.swing.JFrame
     {
         modeloSimbolos.actualizar(resultado.tablaSimbolos());
         modeloTipos.actualizar(resultado.tablaTipos());
+        modeloAnotaciones.actualizar(resultado.tablaAnotaciones());
+        modeloErrores.actualizar(resultado.tablaErrores());
+        panelPruebaTipos.actualizarTipos(resultado.resultadoSemantico().tablaTipos());
         areaSalida.setText(resultado.resumenConsola());
         areaSalida.setCaretPosition(0);
 
