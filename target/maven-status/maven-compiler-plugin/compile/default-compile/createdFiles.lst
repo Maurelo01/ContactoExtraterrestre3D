@@ -121,6 +121,7 @@ mau/contactoextraterrestre3d/analizador/antlr/ZetarianoParser$LitCadenaContext.c
 mau/contactoextraterrestre3d/semantico/tabla/TablaSimbolos.class
 mau/contactoextraterrestre3d/semantico/verificacion/ResultadoOperacion.class
 mau/contactoextraterrestre3d/ast/operador/OpeAsignacion.class
+mau/contactoextraterrestre3d/semantico/verificacion/VerificadorSentencias$1.class
 mau/contactoextraterrestre3d/analizador/antlr/PigLatinParser$ProgramaContext.class
 mau/contactoextraterrestre3d/ast/expresion/ExprLlamadaFuncion.class
 mau/contactoextraterrestre3d/analizador/constructor/y/ConstructorSentenciaY.class
@@ -149,6 +150,7 @@ mau/contactoextraterrestre3d/base/TipoError.class
 mau/contactoextraterrestre3d/analizador/antlr/YParser$ParamArregloContext.class
 mau/contactoextraterrestre3d/base/TipoLenguaje.class
 mau/contactoextraterrestre3d/ui/panel/PanelPruebaTipos.class
+mau/contactoextraterrestre3d/semantico/verificacion/AnalizadorFlujoRetorno$EstadoFlujo.class
 mau/contactoextraterrestre3d/ui/VentanaPrincipal$ArchivoAbierto.class
 mau/contactoextraterrestre3d/analizador/antlr/PigLatinParser$ExprOrContext.class
 mau/contactoextraterrestre3d/analizador/antlr/ZetarianoParser$ExprLiteralContext.class
@@ -193,6 +195,7 @@ mau/contactoextraterrestre3d/analizador/antlr/ZetarianoParser$RamaDefaultContext
 mau/contactoextraterrestre3d/semantico/verificacion/ResultadoAsignacion.class
 mau/contactoextraterrestre3d/analizador/antlr/ZetarianoParser$ExprParentesisContext.class
 mau/contactoextraterrestre3d/analizador/antlr/ZetarianoParser$IncPrefijoContext.class
+mau/contactoextraterrestre3d/semantico/verificacion/ValidadorCiclosConstructores.class
 mau/contactoextraterrestre3d/semantico/tabla/ConsultaTablaSimbolos.class
 mau/contactoextraterrestre3d/semantico/tabla/CategoriaSimbolo.class
 mau/contactoextraterrestre3d/ast/sentencia/SentenciaRomper.class
@@ -246,6 +249,7 @@ mau/contactoextraterrestre3d/ast/expresion/ExprLlamadaMetodo.class
 mau/contactoextraterrestre3d/analizador/antlr/YParser$ExprLiteralContext.class
 mau/contactoextraterrestre3d/ast/PruebaAst.class
 mau/contactoextraterrestre3d/analizador/antlr/ZetarianoParser$ExprNuevoArregloContext.class
+mau/contactoextraterrestre3d/semantico/verificacion/VerificadorSentencias.class
 mau/contactoextraterrestre3d/analizador/antlr/ZetarianoParser$ValorInicialContext.class
 mau/contactoextraterrestre3d/analizador/antlr/ZetarianoParser$RamaCaseContext.class
 mau/contactoextraterrestre3d/ast/sentencia/SentenciaExpresion.class
@@ -327,6 +331,7 @@ mau/contactoextraterrestre3d/analizador/antlr/ZetarianoParser$LitEnteroContext.c
 mau/contactoextraterrestre3d/analizador/antlr/PigLatinParser$TipoDecimalisContext.class
 mau/contactoextraterrestre3d/analizador/antlr/PigLatinParser$SentenciaAsignacionContext.class
 mau/contactoextraterrestre3d/ast/sentencia/VisitanteSentencia.class
+mau/contactoextraterrestre3d/semantico/verificacion/VerificadorSentencias$ConstanteCaso.class
 mau/contactoextraterrestre3d/ast/expresion/Expresion.class
 mau/contactoextraterrestre3d/semantico/tabla/FormateadorTablas.class
 mau/contactoextraterrestre3d/analizador/antlr/YParser$ExprLlamadaFuncionContext.class
@@ -341,6 +346,7 @@ mau/contactoextraterrestre3d/ast/Importacion.class
 mau/contactoextraterrestre3d/analizador/antlr/PigLatinParser$ImportacionContext.class
 mau/contactoextraterrestre3d/ast/expresion/ExprInicializadorLlaves.class
 mau/contactoextraterrestre3d/analizador/antlr/PigLatinParser$LitCaracterContext.class
+mau/contactoextraterrestre3d/semantico/verificacion/AnalizadorFlujoRetorno.class
 mau/contactoextraterrestre3d/analizador/antlr/ZetarianoParser$DeclaracionConstructorContext.class
 mau/contactoextraterrestre3d/ast/sentencia/SentenciaDeclaracion.class
 mau/contactoextraterrestre3d/analizador/antlr/ZetarianoParser$SentenciaSiContext.class
@@ -360,6 +366,7 @@ mau/contactoextraterrestre3d/semantico/tabla/TareaCuerpo$TipoTarea.class
 mau/contactoextraterrestre3d/analizador/antlr/PigLatinParser$TipoNumerusContext.class
 mau/contactoextraterrestre3d/analizador/antlr/YParser.class
 mau/contactoextraterrestre3d/ast/sentencia/SentenciaVacia.class
+mau/contactoextraterrestre3d/semantico/verificacion/PruebaPaso5Verificacion.class
 mau/contactoextraterrestre3d/analizador/antlr/YParser$ExprParentesisContext.class
 mau/contactoextraterrestre3d/analizador/antlr/PigLatinParser$LlamadaSentenciaContext.class
 mau/contactoextraterrestre3d/analizador/antlr/PigLatinParser$SentenciaFacereContext.class
@@ -395,7 +402,6 @@ mau/contactoextraterrestre3d/analizador/ListenerErroresAntlr.class
 mau/contactoextraterrestre3d/ast/sentencia/SentenciaHacerMientras.class
 mau/contactoextraterrestre3d/ast/sentencia/RamaCaso.class
 mau/contactoextraterrestre3d/analizador/antlr/YParser$ExprAccesoArregloContext.class
-mau/contactoextraterrestre3d/semantico/verificacion/PruebaPaso4Verificacion.class
 mau/contactoextraterrestre3d/ast/tipo/ModificadorAcceso.class
 mau/contactoextraterrestre3d/analizador/antlr/ZetarianoParser$SentenciaLlamadaContext.class
 mau/contactoextraterrestre3d/analizador/constructor/y/ConstructorAstY.class
