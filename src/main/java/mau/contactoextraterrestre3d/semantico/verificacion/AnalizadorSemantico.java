@@ -10,21 +10,30 @@ import mau.contactoextraterrestre3d.semantico.tabla.ResultadoTablaSimbolos;
 public final class AnalizadorSemantico
 {
     private final ConstructorTablaSimbolos constructorTablas;
+    private final ValidadorProyectoFinal validadorProyecto;
 
     public AnalizadorSemantico()
     {
-        this(new ConstructorTablaSimbolos());
+        this(new ConstructorTablaSimbolos(), new ValidadorProyectoFinal());
     }
 
-    public AnalizadorSemantico(ConstructorTablaSimbolos constructorTablas)
+    public AnalizadorSemantico(ConstructorTablaSimbolos constructorTablas, ValidadorProyectoFinal validadorProyecto)
     {
         this.constructorTablas = Objects.requireNonNull(constructorTablas, "El constructor de tablas es obligatorio");
+        this.validadorProyecto = Objects.requireNonNull(validadorProyecto, "El validador de proyecto es obligatorio");
     }
 
     public ResultadoAnalisisSemantico analizar(List<UnidadCompilacion> unidades, AlertadorError alertador)
     {
+        return analizar(unidades, alertador, true);
+    }
+
+    public ResultadoAnalisisSemantico analizar(List<UnidadCompilacion> unidades, AlertadorError alertador, boolean exigirPuntoEntrada)
+    {
         Objects.requireNonNull(unidades, "La lista de unidades es obligatoria");
         Objects.requireNonNull(alertador, "El alertador de errores es obligatorio");
+
+        validadorProyecto.validar(unidades, alertador, exigirPuntoEntrada);
 
         ResultadoTablaSimbolos tablas = constructorTablas.construir(unidades, alertador);
         AnotacionesSemanticas anotaciones = new AnotacionesSemanticas();

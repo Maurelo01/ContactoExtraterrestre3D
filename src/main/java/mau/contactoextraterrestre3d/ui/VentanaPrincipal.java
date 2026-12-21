@@ -3,12 +3,16 @@ package mau.contactoextraterrestre3d.ui;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import javax.swing.JButton;
@@ -23,32 +27,41 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.SwingWorker;
+import javax.swing.text.BadLocationException;
+import javax.swing.BorderFactory;
 import mau.contactoextraterrestre3d.base.ArchivoFuente;
 import mau.contactoextraterrestre3d.base.TipoLenguaje;
 import mau.contactoextraterrestre3d.ui.controlador.ControladorIde;
+import mau.contactoextraterrestre3d.ui.modelo.ArchivoProyecto;
 import mau.contactoextraterrestre3d.ui.modelo.ModeloTablaTabular;
 import mau.contactoextraterrestre3d.ui.modelo.ResultadoCompilacionIde;
-import mau.contactoextraterrestre3d.ui.panel.PanelPruebaTipos;
+import mau.contactoextraterrestre3d.ui.panel.PanelExploradorProyecto;
+import mau.contactoextraterrestre3d.ui.panel.EncabezadoPestaña;
+import mau.contactoextraterrestre3d.ui.panel.NumeroLineaEditor;
 
 public class VentanaPrincipal extends javax.swing.JFrame
 {
     private static final Font FUENTE_MONO = new Font(Font.MONOSPACED, Font.PLAIN, 14);
 
     private final ControladorIde controlador;
-    private final List<ArchivoAbierto> archivosAbiertos = new ArrayList<>();
+    private final Map<Path, ArchivoProyecto> archivosProyecto = new LinkedHashMap<>();
+    private final List<PestañaEditor> pestañasAbiertas = new ArrayList<>();
+    private Path carpetaRaizActual;
+    private String nombreProyectoActual = "Sin proyecto";
 
+    private final PanelExploradorProyecto panelExplorador = new PanelExploradorProyecto(this::abrirOEnfocarArchivo);
     private final JTabbedPane pestañasCodigo = new JTabbedPane();
     private final ModeloTablaTabular modeloSimbolos = new ModeloTablaTabular("TABLA DE SIMBOLOS", List.of("ID", "Nombre", "Categoria", "Tipo"));
     private final ModeloTablaTabular modeloTipos = new ModeloTablaTabular("TABLA DE TIPOS", List.of("ID", "Nombre", "Categoria"));
-    private final ModeloTablaTabular modeloAnotaciones = new ModeloTablaTabular("ANOTACIONES SEMANTICAS", List.of("Archivo", "Linea", "Col", "Nodo", "Detalle", "Tipo Inferido", "Simbolo", "Conversion"));
+    private final ModeloTablaTabular modeloAnotaciones = new ModeloTablaTabular("REGISTRO SEMÁNTICO", List.of("Archivo", "Linea", "Col", "Nodo", "Detalle", "Tipo Inferido", "Simbolo", "Conversion"));
     private final ModeloTablaTabular modeloErrores = new ModeloTablaTabular("ERRORES", List.of("Tipo", "Archivo", "Linea", "Col", "Mensaje"));
-    private final JTable tablaAnotaciones = new JTable(modeloAnotaciones);
-    private final JTable tablaErrores = new JTable(modeloErrores);
-    private final PanelPruebaTipos panelPruebaTipos = new PanelPruebaTipos();
     private final JTable tablaSimbolos = new JTable(modeloSimbolos);
     private final JTable tablaTipos = new JTable(modeloTipos);
+    private final JTable tablaAnotaciones = new JTable(modeloAnotaciones);
+    private final JTable tablaErrores = new JTable(modeloErrores);
     private final JTextArea areaSalida = new JTextArea();
-
+    
+    private final JLabel lblPosicion = new JLabel("Linea: - | Col: -");
     private final JButton btnAnalizar = new JButton("Analizar");
     private final JLabel lblEstado = new JLabel("Listo");
 
@@ -67,8 +80,11 @@ public class VentanaPrincipal extends javax.swing.JFrame
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
+        configurarSaltoAError();
+        pestañasCodigo.addChangeListener(e -> actualizarPosicionPestañaActual());
         add(crearBarraSuperior(), BorderLayout.NORTH);
         add(crearCentro(), BorderLayout.CENTER);
+        add(crearBarraEstado(), BorderLayout.SOUTH);
 
         cargarPrueba();
     }
@@ -77,22 +93,42 @@ public class VentanaPrincipal extends javax.swing.JFrame
     {
         JPanel barra = new JPanel(new FlowLayout(FlowLayout.LEFT));
 
-        JButton btnAbrir = new JButton("Abrir archivo");
-        btnAbrir.addActionListener(e -> abrirArchivo());
+        JButton btnAbrirProyecto = new JButton("Abrir proyecto");
+        btnAbrirProyecto.addActionListener(e -> abrirProyecto());
+
+        JButton btnAbrirArchivo = new JButton("Abrir archivo");
+        btnAbrirArchivo.addActionListener(e -> abrirArchivo());
+
+        JButton btnGuardar = new JButton("Guardar");
+        btnGuardar.addActionListener(e -> guardarPestañaActual());
+
+        JButton btnCerrarPestaña = new JButton("Cerrar pestaña");
+        btnCerrarPestaña.addActionListener(e -> cerrarPestañaActual());
 
         JButton btnPrueba = new JButton("Cargar Prueba");
         btnPrueba.addActionListener(e -> cargarPrueba());
 
-        JButton btnLimpiar = new JButton("Limpiar pestañas");
-        btnLimpiar.addActionListener(e -> limpiarPestañas());
+        JButton btnLimpiar = new JButton("Limpiar");
+        btnLimpiar.addActionListener(e -> limpiarTodo());
 
         btnAnalizar.addActionListener(e -> analizar());
 
-        barra.add(btnAbrir);
+        barra.add(btnAbrirProyecto);
+        barra.add(btnAbrirArchivo);
+        barra.add(btnGuardar);
+        barra.add(btnCerrarPestaña);
         barra.add(btnPrueba);
         barra.add(btnLimpiar);
         barra.add(btnAnalizar);
         barra.add(lblEstado);
+        return barra;
+    }
+    
+    private JPanel crearBarraEstado()
+    {
+        JPanel barra = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        barra.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
+        barra.add(lblPosicion);
         return barra;
     }
 
@@ -104,14 +140,71 @@ public class VentanaPrincipal extends javax.swing.JFrame
         JTabbedPane pestañasResultados = new JTabbedPane();
         pestañasResultados.addTab("Tabla de Simbolos", new JScrollPane(tablaSimbolos));
         pestañasResultados.addTab("Tabla de Tipos", new JScrollPane(tablaTipos));
-        pestañasResultados.addTab("Anotaciones Semanticas", new JScrollPane(tablaAnotaciones));
+        pestañasResultados.addTab("Registro Semántico", new JScrollPane(tablaAnotaciones));
         pestañasResultados.addTab("Errores", new JScrollPane(tablaErrores));
-        pestañasResultados.addTab("Pruebas Tipos", panelPruebaTipos);
-        pestañasResultados.addTab("Resumen", new JScrollPane(areaSalida));
+        pestañasResultados.addTab("Consola", new JScrollPane(areaSalida));
 
-        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pestañasCodigo, pestañasResultados);
-        split.setDividerLocation(340);
-        return split;
+        JSplitPane splitDerecho = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pestañasCodigo, pestañasResultados);
+        splitDerecho.setDividerLocation(360);
+
+        JSplitPane splitPrincipal = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, panelExplorador, splitDerecho);
+        splitPrincipal.setDividerLocation(240);
+        return splitPrincipal;
+    }
+
+    private void configurarSaltoAError()
+    {
+        tablaErrores.addMouseListener(new MouseAdapter()
+        {
+            @Override
+            public void mouseClicked(MouseEvent e)
+            {
+                if (e.getClickCount() != 2) return;
+                int fila = tablaErrores.getSelectedRow();
+                if (fila < 0) return;
+
+                String archivoErr = String.valueOf(modeloErrores.getValueAt(fila, 1)).replace('\\', '/');
+                String textoLinea = String.valueOf(modeloErrores.getValueAt(fila, 2));
+                int linea = 1;
+                try
+                {
+                    linea = Integer.parseInt(textoLinea);
+                }
+                catch (NumberFormatException ignored) {}
+
+                Path rutaCoincidente = buscarRutaEnProyecto(archivoErr);
+                if (rutaCoincidente == null) return;
+
+                abrirOEnfocarArchivo(rutaCoincidente);
+                posicionarCursorEnLinea(rutaCoincidente, linea);
+            }
+        });
+    }
+
+    private void abrirProyecto()
+    {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        chooser.setDialogTitle("Seleccionar carpeta del proyecto");
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+
+        Path carpeta = chooser.getSelectedFile().toPath();
+        try
+        {
+            List<ArchivoProyecto> cargados = controlador.cargarProyectoDesdeCarpeta(carpeta);
+            if (cargados.isEmpty())
+            {
+                JOptionPane.showMessageDialog(this, "No se encontraron archivos .pig, .y o .z dentro de la carpeta seleccionada.");
+                return;
+            }
+            cargarListaEnProyecto(carpeta.getFileName().toString(), carpeta, cargados);
+            abrirOEnfocarArchivo(cargados.get(0).rutaRelativa());
+            analizar();
+        }
+        catch (IOException ex)
+        {
+            JOptionPane.showMessageDialog(this, "Error al cargar proyecto: " + ex.getMessage());
+        }
     }
 
     private void abrirArchivo()
@@ -119,9 +212,8 @@ public class VentanaPrincipal extends javax.swing.JFrame
         JFileChooser chooser = new JFileChooser();
         if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
 
-        Path ruta = chooser.getSelectedFile().toPath();
-        Optional<TipoLenguaje> lenguajeOpt = controlador.detectarLenguaje(ruta);
-        if (lenguajeOpt.isEmpty())
+        Path rutaReal = chooser.getSelectedFile().toPath();
+        if (controlador.detectarLenguaje(rutaReal).isEmpty())
         {
             JOptionPane.showMessageDialog(this, "Solo se aceptan archivos .pig, .y o .z");
             return;
@@ -129,8 +221,11 @@ public class VentanaPrincipal extends javax.swing.JFrame
 
         try
         {
-            String contenido = Files.readString(ruta, StandardCharsets.UTF_8);
-            agregarPestaña(ruta, lenguajeOpt.get(), contenido);
+            ArchivoProyecto archivo = controlador.cargarArchivoIndividual(rutaReal, carpetaRaizActual);
+            archivosProyecto.put(archivo.rutaRelativa(), archivo);
+            if (nombreProyectoActual.equals("Sin proyecto")) nombreProyectoActual = "Archivos sueltos";
+            panelExplorador.actualizarProyecto(nombreProyectoActual, new ArrayList<>(archivosProyecto.values()));
+            abrirOEnfocarArchivo(archivo.rutaRelativa());
         }
         catch (IOException ex)
         {
@@ -138,31 +233,168 @@ public class VentanaPrincipal extends javax.swing.JFrame
         }
     }
 
-    private void agregarPestaña(Path ruta, TipoLenguaje lenguaje, String contenido)
+    private void guardarPestañaActual()
     {
-        JTextArea editor = new JTextArea(contenido);
-        editor.setFont(FUENTE_MONO);
-        archivosAbiertos.add(new ArchivoAbierto(ruta, lenguaje, editor));
-        pestañasCodigo.addTab(ruta.getFileName().toString(), new JScrollPane(editor));
-        pestañasCodigo.setSelectedIndex(pestañasCodigo.getTabCount() - 1);
+        int idx = pestañasCodigo.getSelectedIndex();
+        if (idx < 0 || idx >= pestañasAbiertas.size()) return;
+
+        PestañaEditor pestaña = pestañasAbiertas.get(idx);
+        ArchivoProyecto actual = archivosProyecto.get(pestaña.rutaRelativa());
+        if (actual == null) return;
+
+        String texto = pestaña.editor().getText();
+        archivosProyecto.put(pestaña.rutaRelativa(), actual.conContenido(texto));
+
+        if (!actual.esDeDisco())
+        {
+            JOptionPane.showMessageDialog(this, "Este archivo pertenece al proyecto de prueba en memoria (no esta en disco).");
+            return;
+        }
+
+        try
+        {
+            controlador.guardarArchivo(actual.rutaDisco(), texto);
+            lblEstado.setText("Guardado: " + actual.rutaNormalizada());
+        }
+        catch (IOException ex)
+        {
+            JOptionPane.showMessageDialog(this, "Error al guardar archivo: " + ex.getMessage());
+        }
     }
 
-    private void limpiarPestañas()
+    private void cerrarPestañaActual()
     {
-        archivosAbiertos.clear();
+        int idx = pestañasCodigo.getSelectedIndex();
+        if (idx < 0 || idx >= pestañasAbiertas.size()) return;
+        cerrarPestaña(pestañasAbiertas.get(idx).rutaRelativa());
+    }
+
+    private void cerrarPestaña(Path rutaRelativa)
+    {
+        int idx = -1;
+        for (int i = 0; i < pestañasAbiertas.size(); i++)
+        {
+            if (pestañasAbiertas.get(i).rutaRelativa().equals(rutaRelativa))
+            {
+                idx = i;
+                break;
+            }
+        }
+        if (idx < 0) return;
+
+        PestañaEditor pestaña = pestañasAbiertas.remove(idx);
+        ArchivoProyecto actual = archivosProyecto.get(pestaña.rutaRelativa());
+        if (actual != null) archivosProyecto.put(pestaña.rutaRelativa(), actual.conContenido(pestaña.editor().getText()));
+        pestañasCodigo.removeTabAt(idx);
+        actualizarPosicionPestañaActual();
+    }
+
+    private void actualizarPosicionPestañaActual()
+    {
+        int idx = pestañasCodigo.getSelectedIndex();
+        if (idx < 0 || idx >= pestañasAbiertas.size())
+        {
+            lblPosicion.setText("Linea: — | Col: —");
+            return;
+        }
+        actualizarPosicionCursor(pestañasAbiertas.get(idx).editor());
+    }
+
+    private void actualizarPosicionCursor(JTextArea editor)
+    {
+        try
+        {
+            int pos = editor.getCaretPosition();
+            int lineaCero = editor.getLineOfOffset(pos);
+            int inicioLinea = editor.getLineStartOffset(lineaCero);
+            int linea = lineaCero + 1;
+            int columna = (pos - inicioLinea) + 1;
+            lblPosicion.setText("Linea: " + linea + " | Col: " + columna);
+        }
+        catch (BadLocationException ex)
+        {
+            lblPosicion.setText("Linea: — | Col: —");
+        }
+    }
+
+    private void abrirOEnfocarArchivo(Path rutaRelativa)
+    {
+        for (int i = 0; i < pestañasAbiertas.size(); i++)
+        {
+            if (pestañasAbiertas.get(i).rutaRelativa().equals(rutaRelativa))
+            {
+                pestañasCodigo.setSelectedIndex(i);
+                actualizarPosicionCursor(pestañasAbiertas.get(i).editor());
+                return;
+            }
+        }
+
+        ArchivoProyecto archivo = archivosProyecto.get(rutaRelativa);
+        if (archivo == null) return;
+
+        JTextArea editor = new JTextArea(archivo.contenido());
+        editor.setFont(FUENTE_MONO);
+        editor.addCaretListener(e -> actualizarPosicionCursor(editor));
+        pestañasAbiertas.add(new PestañaEditor(rutaRelativa, editor));
+
+        int nuevaPos = pestañasCodigo.getTabCount();
+        JScrollPane scrollEditor = new JScrollPane(editor);
+        scrollEditor.setRowHeaderView(new NumeroLineaEditor(editor));
+        pestañasCodigo.addTab(archivo.nombreArchivo(), scrollEditor);
+        pestañasCodigo.setTabComponentAt(nuevaPos, new EncabezadoPestaña(archivo.nombreArchivo(), () -> cerrarPestaña(rutaRelativa)));
+        pestañasCodigo.setToolTipTextAt(nuevaPos, archivo.rutaNormalizada());
+        pestañasCodigo.setSelectedIndex(nuevaPos);
+        actualizarPosicionCursor(editor);
+    }
+
+    private void posicionarCursorEnLinea(Path rutaRelativa, int linea)
+    {
+        for (PestañaEditor p : pestañasAbiertas)
+        {
+            if (!p.rutaRelativa().equals(rutaRelativa)) continue;
+            try
+            {
+                int lineaCero = Math.max(0, Math.min(linea - 1, p.editor().getLineCount() - 1));
+                int offset = p.editor().getLineStartOffset(lineaCero);
+                p.editor().setCaretPosition(offset);
+                p.editor().requestFocusInWindow();
+            }
+            catch (BadLocationException ignored) {}
+            return;
+        }
+    }
+
+    private Path buscarRutaEnProyecto(String rutaErrorNormalizada)
+    {
+        for (ArchivoProyecto archivo : archivosProyecto.values())
+        {
+            String norm = archivo.rutaNormalizada();
+            if (norm.equals(rutaErrorNormalizada) || norm.endsWith("/" + rutaErrorNormalizada) || rutaErrorNormalizada.endsWith("/" + norm)) return archivo.rutaRelativa();
+        }
+        return null;
+    }
+
+    private void limpiarTodo()
+    {
+        archivosProyecto.clear();
+        pestañasAbiertas.clear();
+        carpetaRaizActual = null;
+        nombreProyectoActual = "Sin proyecto";
         pestañasCodigo.removeAll();
+        panelExplorador.limpiar();
         modeloSimbolos.limpiar();
         modeloTipos.limpiar();
         modeloAnotaciones.limpiar();
         modeloErrores.limpiar();
-        panelPruebaTipos.limpiar();
         areaSalida.setText("");
+        lblPosicion.setText("Linea: - | Col: -");
         lblEstado.setText("Limpio");
     }
 
     private void analizar()
     {
-        List<ArchivoFuente> archivos = recopilarArchivos();
+        sincronizarEditoresConProyecto();
+        List<ArchivoFuente> archivos = recopilarArchivosProyecto();
         btnAnalizar.setEnabled(false);
         lblEstado.setText("Analizando...");
 
@@ -198,14 +430,23 @@ public class VentanaPrincipal extends javax.swing.JFrame
         }.execute();
     }
 
-    private List<ArchivoFuente> recopilarArchivos()
+    private void sincronizarEditoresConProyecto()
     {
-        List<ArchivoFuente> archivos = new ArrayList<>(archivosAbiertos.size());
-        for (ArchivoAbierto item : archivosAbiertos)
+        for (PestañaEditor p : pestañasAbiertas)
         {
-            archivos.add(new ArchivoFuente(item.ruta(), item.lenguaje(), item.editor().getText()));
+            ArchivoProyecto actual = archivosProyecto.get(p.rutaRelativa());
+            if (actual != null) archivosProyecto.put(p.rutaRelativa(), actual.conContenido(p.editor().getText()));
         }
-        return archivos;
+    }
+
+    private List<ArchivoFuente> recopilarArchivosProyecto()
+    {
+        List<ArchivoFuente> fuentes = new ArrayList<>(archivosProyecto.size());
+        for (ArchivoProyecto archivo : archivosProyecto.values())
+        {
+            fuentes.add(archivo.aArchivoFuente());
+        }
+        return fuentes;
     }
 
     private void aplicarResultado(ResultadoCompilacionIde resultado)
@@ -214,7 +455,6 @@ public class VentanaPrincipal extends javax.swing.JFrame
         modeloTipos.actualizar(resultado.tablaTipos());
         modeloAnotaciones.actualizar(resultado.tablaAnotaciones());
         modeloErrores.actualizar(resultado.tablaErrores());
-        panelPruebaTipos.actualizarTipos(resultado.resultadoSemantico().tablaTipos());
         areaSalida.setText(resultado.resumenConsola());
         areaSalida.setCaretPosition(0);
 
@@ -224,14 +464,29 @@ public class VentanaPrincipal extends javax.swing.JFrame
 
     private void cargarPrueba()
     {
-        limpiarPestañas();
-        for (ArchivoFuente archivo : controlador.crearProyectoPrueba())
+        List<ArchivoProyecto> prueba = controlador.crearProyectoPruebaCompleto();
+        cargarListaEnProyecto("Prueba", null, prueba);
+        for (ArchivoProyecto archivo : prueba)
         {
-            agregarPestaña(archivo.ruta(), archivo.lenguaje(), archivo.contenido());
+            abrirOEnfocarArchivo(archivo.rutaRelativa());
         }
         if (pestañasCodigo.getTabCount() > 0) pestañasCodigo.setSelectedIndex(0);
         analizar();
     }
+
+    private void cargarListaEnProyecto(String nombre, Path carpetaRaiz, List<ArchivoProyecto> lista)
+    {
+        limpiarTodo();
+        this.carpetaRaizActual = carpetaRaiz;
+        this.nombreProyectoActual = nombre;
+        for (ArchivoProyecto archivo : lista)
+        {
+            archivosProyecto.put(archivo.rutaRelativa(), archivo);
+        }
+        panelExplorador.actualizarProyecto(nombre, lista);
+    }
+
+    private record PestañaEditor(Path rutaRelativa, JTextArea editor) {}
 
     private record ArchivoAbierto(Path ruta, TipoLenguaje lenguaje, JTextArea editor) {}
     @SuppressWarnings("unchecked")
