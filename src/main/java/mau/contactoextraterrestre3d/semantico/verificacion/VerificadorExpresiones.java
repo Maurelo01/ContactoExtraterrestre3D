@@ -456,20 +456,20 @@ public final class VerificadorExpresiones implements VisitanteExpresion<EntradaT
 
     public EntradaTipo verificarInicializadorLlaves(ExprInicializadorLlaves nodo, EntradaTipo tipoEsperado)
     {
-        ReglasTipos reglas = ctx.reglasTipos();
-        if (reglas.esError(tipoEsperado))
-        {
-            return anotar(nodo, "InicializadorLlaves", "{...}", reglas.tipoError(), null, null);
-        }
+        return verificarInicializadorLlaves(nodo, tipoEsperado, List.of());
+    }
 
-        if (tipoEsperado.esEstructura())
-        {
-            return verificarInicializadorEstructura(nodo, tipoEsperado);
-        }
-        if (tipoEsperado.esArreglo())
-        {
-            return verificarInicializadorArreglo(nodo, tipoEsperado);
-        }
+    public EntradaTipo verificarInicializadorLlaves(ExprInicializadorLlaves nodo, EntradaTipo tipoEsperado, List<Integer> limitesDimensiones)
+    {
+        return verificarInicializadorLlaves(nodo, tipoEsperado, limitesDimensiones, 0);
+    }
+
+    private EntradaTipo verificarInicializadorLlaves(ExprInicializadorLlaves nodo, EntradaTipo tipoEsperado, List<Integer> limitesDimensiones, int nivel)
+    {
+        ReglasTipos reglas = ctx.reglasTipos();
+        if (reglas.esError(tipoEsperado)) return anotar(nodo, "InicializadorLlaves", "{...}", reglas.tipoError(), null, null);
+        if (tipoEsperado.esEstructura()) return verificarInicializadorEstructura(nodo, tipoEsperado);
+        if (tipoEsperado.esArreglo()) return verificarInicializadorArreglo(nodo, tipoEsperado, limitesDimensiones, nivel);
 
         ctx.reportarError("No se puede inicializar un valor de tipo '" + tipoEsperado.nombre() + "' con '{...}'", nodo.posicion());
         return anotar(nodo, "InicializadorLlaves", "{...}", reglas.tipoError(), null, null);
@@ -520,15 +520,24 @@ public final class VerificadorExpresiones implements VisitanteExpresion<EntradaT
         return anotar(nodo, "InicializadorEstructura", tipoEstructura.nombre() + "{...}", tipoEstructura, null, primeraConv);
     }
 
-    private EntradaTipo verificarInicializadorArreglo(ExprInicializadorLlaves nodo, EntradaTipo tipoArreglo)
+    private EntradaTipo verificarInicializadorArreglo(ExprInicializadorLlaves nodo, EntradaTipo tipoArreglo, List<Integer> limitesDimensiones, int nivel)
     {
+        if (limitesDimensiones != null && nivel < limitesDimensiones.size())
+        {
+            Integer limite = limitesDimensiones.get(nivel);
+            if (limite != null && limite > 0 && nodo.elementos().size() > limite)
+            {
+                ctx.reportarError("El inicializador de arreglo tiene " + nodo.elementos().size() + " elemento(s), pero la dimension declarada [" + limite + "] permite como maximo " + limite, nodo.posicion());
+            }
+        }
+
         EntradaTipo tipoElemento = tipoArreglo.dimensiones() == 1 ? tipoArreglo.tipoBase() : ctx.tablas().tablaTipos().obtenerOCrearArreglo(tipoArreglo.tipoBase(), tipoArreglo.dimensiones() - 1);
 
         ConversionAplicada primeraConv = null;
         for (int i = 0; i < nodo.elementos().size(); i++)
         {
             Expresion elem = nodo.elementos().get(i);
-            ConversionAplicada conv = validarElementoInicializador(elem, tipoElemento, "elemento [" + i + "]");
+            ConversionAplicada conv = validarElementoInicializador(elem, tipoElemento, "elemento [" + i + "]", limitesDimensiones, nivel + 1);
             if (primeraConv == null) primeraConv = conv;
         }
         return anotar(nodo, "InicializadorArreglo", tipoArreglo.nombre() + "{...}", tipoArreglo, null, primeraConv);
@@ -536,9 +545,14 @@ public final class VerificadorExpresiones implements VisitanteExpresion<EntradaT
 
     private ConversionAplicada validarElementoInicializador(Expresion elem, EntradaTipo tipoEsperado, String contexto)
     {
+        return validarElementoInicializador(elem, tipoEsperado, contexto, List.of(), 0);
+    }
+
+    private ConversionAplicada validarElementoInicializador(Expresion elem, EntradaTipo tipoEsperado, String contexto, List<Integer> limitesDimensiones, int nivel)
+    {
         if (elem instanceof ExprInicializadorLlaves subLlaves)
         {
-            verificarInicializadorLlaves(subLlaves, tipoEsperado);
+            verificarInicializadorLlaves(subLlaves, tipoEsperado, limitesDimensiones, nivel);
             return null;
         }
         EntradaTipo tipoElem = evaluar(elem);

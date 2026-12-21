@@ -6,6 +6,7 @@ import mau.contactoextraterrestre3d.ast.declaracion.DeclaracionVariable;
 import mau.contactoextraterrestre3d.ast.declaracion.Parametro;
 import mau.contactoextraterrestre3d.ast.sentencia.*;
 import mau.contactoextraterrestre3d.ast.tipo.TipoPasoParametro;
+import mau.contactoextraterrestre3d.base.PosicionCodigo;
 import mau.contactoextraterrestre3d.base.TipoError;
 
 final class RecolectorBloques implements VisitanteSentencia<Void>
@@ -133,7 +134,7 @@ final class RecolectorBloques implements VisitanteSentencia<Void>
     @Override
     public Void visitarBloque(Bloque nodo)
     {
-        Ambito ambitoBloque = ctx.tablaSimbolos().entrarAmbito("bloque");
+        Ambito ambitoBloque = ctx.tablaSimbolos().entrarAmbito(etiquetarAmbito("bloque", nodo.posicion()));
         ctx.vincularNodoAmbito(nodo, ambitoBloque);
         visitarContenidoBloque(nodo);
         ctx.tablaSimbolos().salirAmbito();
@@ -155,16 +156,21 @@ final class RecolectorBloques implements VisitanteSentencia<Void>
         }
         return null;
     }
+    
+    private String etiquetarAmbito(String base, PosicionCodigo posicion)
+    {
+        return base + "#L" + posicion.linea();
+    }
 
     @Override
     public Void visitarSi(SentenciaSi nodo)
     {
-        visitarRama("si", nodo.ramaVerdadera());
+        visitarRama(etiquetarAmbito("si", nodo.posicion()), nodo.ramaVerdadera());
         Sentencia falsa = nodo.ramaFalsa();
         if (falsa != null)
         {
             if (falsa instanceof SentenciaSi) falsa.aceptar(this);
-            else visitarRama("sino", falsa);
+            else visitarRama(etiquetarAmbito("sino", falsa.posicion()), falsa);
         }
         return null;
     }
@@ -172,7 +178,7 @@ final class RecolectorBloques implements VisitanteSentencia<Void>
     @Override
     public Void visitarSeleccion(SentenciaSeleccion nodo)
     {
-        Ambito ambitoSeleccion = ctx.tablaSimbolos().entrarAmbito("seleccion");
+        Ambito ambitoSeleccion = ctx.tablaSimbolos().entrarAmbito(etiquetarAmbito("seleccion", nodo.posicion()));
         ctx.vincularNodoAmbito(nodo, ambitoSeleccion);
         for (RamaCaso caso : nodo.casos())
         {
@@ -188,7 +194,7 @@ final class RecolectorBloques implements VisitanteSentencia<Void>
     @Override
     public Void visitarPara(SentenciaPara nodo)
     {
-        Ambito ambitoPara = ctx.tablaSimbolos().entrarAmbito("para");
+        Ambito ambitoPara = ctx.tablaSimbolos().entrarAmbito(etiquetarAmbito("para", nodo.posicion()));
         ctx.vincularNodoAmbito(nodo, ambitoPara);
         if (nodo.inicializacion() != null) nodo.inicializacion().aceptar(this);
         if (nodo.cuerpo() instanceof Bloque bloque) visitarContenidoBloque(bloque);
@@ -200,14 +206,14 @@ final class RecolectorBloques implements VisitanteSentencia<Void>
     @Override
     public Void visitarMientras(SentenciaMientras nodo)
     {
-        visitarRama("mientras", nodo.cuerpo());
+        visitarRama(etiquetarAmbito("mientras", nodo.posicion()), nodo.cuerpo());
         return null;
     }
 
     @Override
     public Void visitarHacerMientras(SentenciaHacerMientras nodo)
     {
-        visitarRama("hacer", nodo.cuerpo());
+        visitarRama(etiquetarAmbito("hacer", nodo.posicion()), nodo.cuerpo());
         return null;
     }
 

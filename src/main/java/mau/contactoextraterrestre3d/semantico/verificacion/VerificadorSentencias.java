@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import mau.contactoextraterrestre3d.ast.NodoAst;
 import mau.contactoextraterrestre3d.ast.UnidadCompilacion;
@@ -24,6 +25,7 @@ public final class VerificadorSentencias implements VisitanteSentencia<Void>
     private final ContextoVerificacion ctx;
     private final VerificadorExpresiones verifExpr;
     private final AnalizadorFlujoRetorno analizadorFlujo;
+    private final EvaluadorConstanteEntera evaluadorConstante = new EvaluadorConstanteEntera();
 
     private EntradaTipo tipoRetornoActual;
     private boolean enConstructor;
@@ -278,7 +280,8 @@ public final class VerificadorSentencias implements VisitanteSentencia<Void>
             {
                 if (init instanceof ExprInicializadorLlaves initLlaves)
                 {
-                    verifExpr.verificarInicializadorLlaves(initLlaves, tipoVar);
+                    List<Integer> limites = extraerLimitesDimensiones(var.dimensiones());
+                    verifExpr.verificarInicializadorLlaves(initLlaves, tipoVar, limites);
                 }
                 else
                 {
@@ -880,5 +883,17 @@ public final class VerificadorSentencias implements VisitanteSentencia<Void>
         this.profundidadSwitch = 0;
     }
 
+    private List<Integer> extraerLimitesDimensiones(List<Expresion> dimensiones)
+    {
+        if (dimensiones == null || dimensiones.isEmpty()) return List.of();
+        List<Integer> limites = new ArrayList<>(dimensiones.size());
+        for (Expresion dim : dimensiones)
+        {
+            OptionalInt valor = evaluadorConstante.evaluar(dim);
+            limites.add(valor.isPresent() ? valor.getAsInt() : null);
+        }
+        return limites;
+    }
+    
     private record ConstanteCaso(TipoLiteral tipo, Object valor) {}
 }

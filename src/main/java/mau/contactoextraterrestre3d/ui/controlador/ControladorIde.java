@@ -1,5 +1,6 @@
 package mau.contactoextraterrestre3d.ui.controlador;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +22,7 @@ import mau.contactoextraterrestre3d.semantico.tabla.TablaTabular;
 import mau.contactoextraterrestre3d.semantico.verificacion.AdaptadorSemanticaVista;
 import mau.contactoextraterrestre3d.semantico.verificacion.AnalizadorSemantico;
 import mau.contactoextraterrestre3d.semantico.verificacion.ResultadoAnalisisSemantico;
+import mau.contactoextraterrestre3d.ui.modelo.ArchivoProyecto;
 import mau.contactoextraterrestre3d.ui.modelo.ResultadoCompilacionIde;
 
 public final class ControladorIde
@@ -32,19 +34,21 @@ public final class ControladorIde
     private final AdaptadorTablasVista adaptadorTablas;
     private final AdaptadorSemanticaVista adaptadorSemantica;
     private final FormateadorTablas formateador;
+    private final ServicioProyecto servicioProyecto;
 
     public ControladorIde()
     {
-        this(new ServicioAnalisis(), new AnalizadorSemantico(), new AdaptadorTablasVista(), new AdaptadorSemanticaVista(), new FormateadorTablasConsola());
+        this(new ServicioAnalisis(), new AnalizadorSemantico(), new AdaptadorTablasVista(), new AdaptadorSemanticaVista(), new FormateadorTablasConsola(), new ServicioProyecto());
     }
 
-    public ControladorIde(ServicioAnalisis servicioAnalisis, AnalizadorSemantico analizadorSemantico, AdaptadorTablasVista adaptadorTablas, AdaptadorSemanticaVista adaptadorSemantica, FormateadorTablas formateador)
+    public ControladorIde(ServicioAnalisis servicioAnalisis, AnalizadorSemantico analizadorSemantico, AdaptadorTablasVista adaptadorTablas, AdaptadorSemanticaVista adaptadorSemantica, FormateadorTablas formateador, ServicioProyecto servicioProyecto)
     {
         this.servicioAnalisis = Objects.requireNonNull(servicioAnalisis, "El servicio de analisis es obligatorio");
         this.analizadorSemantico = Objects.requireNonNull(analizadorSemantico, "El analizador semantico es obligatorio");
         this.adaptadorTablas = Objects.requireNonNull(adaptadorTablas, "El adaptador de tablas es obligatorio");
         this.adaptadorSemantica = Objects.requireNonNull(adaptadorSemantica, "El adaptador de semantica es obligatorio");
         this.formateador = Objects.requireNonNull(formateador, "El formateador de tablas es obligatorio");
+        this.servicioProyecto = Objects.requireNonNull(servicioProyecto, "El servicio de proyecto es obligatorio");
     }
 
     public ResultadoCompilacionIde analizarProyecto(List<ArchivoFuente> archivos)
@@ -69,23 +73,39 @@ public final class ControladorIde
 
     public Optional<TipoLenguaje> detectarLenguaje(Path ruta)
     {
-        if (ruta == null || ruta.getFileName() == null) return Optional.empty();
-        String nombre = ruta.getFileName().toString().toLowerCase();
-        if (nombre.endsWith(".pig")) return Optional.of(TipoLenguaje.PIG_LATIN);
-        if (nombre.endsWith(".y")) return Optional.of(TipoLenguaje.Y);
-        if (nombre.endsWith(".z")) return Optional.of(TipoLenguaje.ZETARIANO);
-        return Optional.empty();
+        return servicioProyecto.detectarLenguaje(ruta);
     }
 
-    public List<ArchivoFuente> crearProyectoPrueba()
+    public List<ArchivoProyecto> cargarProyectoDesdeCarpeta(Path carpetaRaiz) throws IOException
+    {
+        return servicioProyecto.cargarProyectoDesdeCarpeta(carpetaRaiz);
+    }
+
+    public ArchivoProyecto cargarArchivoIndividual(Path rutaReal, Path carpetaRaizActual) throws IOException
+    {
+        return servicioProyecto.cargarArchivoIndividual(rutaReal, carpetaRaizActual);
+    }
+
+    public void guardarArchivo(Path rutaDisco, String contenido) throws IOException
+    {
+        servicioProyecto.guardarArchivo(rutaDisco, contenido);
+    }
+
+    public List<ArchivoProyecto> crearProyectoPruebaCompleto()
     {
         String codigoPig = """
+                import modelos.animales.Perro.z;
+                import Funciones.y;
+
                 VARIABILES>
                 esto contador: numerus 0;
-                series notas[3]: numerus;
-                esto mascota: null : Perro;
+                series notas[3]: numerus {10, 20, 30};
+                esto promedio: decimalis 17 / 2;
+                esto mascota: novus Perro("Labrador") : Perro;
                 MAIOR>
                 esto total: numerus 10;
+                mascota.imprimir();
+                >> "Promedio inicial: " + promedio;
                 FINIS;
                 """;
 
@@ -120,8 +140,16 @@ public final class ControladorIde
                     protected String nombre;
                     protected int edad;
 
+                    public Animal() {
+                        this.nombre = "SinNombre";
+                    }
+
                     public Animal(String nombre) {
                         this.nombre = nombre;
+                    }
+
+                    public void imprimir() {
+                        println(nombre);
                     }
                 }
                 """;
@@ -129,7 +157,7 @@ public final class ControladorIde
         String codigoPerro = """
                 package modelos.animales;
 
-                import modelos.seres.Animal;
+                import modelos.seres.Animal.z;
 
                 public class Perro extends Animal {
                     private String raza;
@@ -148,14 +176,32 @@ public final class ControladorIde
                         int[][] matriz = new int[3][3];
                         String estado = (energia > 50) ? "Activo" : "Cansado";
                         for (int i = 0; i < 3; i++) {
-                            int paso = i;
-                            println(estado);
+                            for (int j = 0; j < 3; j++) {
+                                matriz[i][j] = i + j;
+                            }
+                            println(estado + " fila " + i);
                         }
                     }
                 }
                 """;
 
-        return List.of(new ArchivoFuente(Path.of("Main.pig"), TipoLenguaje.PIG_LATIN, codigoPig), new ArchivoFuente(Path.of("Funciones.y"), TipoLenguaje.Y, codigoY), new ArchivoFuente(Path.of("Animal.z"), TipoLenguaje.ZETARIANO, codigoAnimal), new ArchivoFuente(Path.of("Perro.z"), TipoLenguaje.ZETARIANO, codigoPerro));
+        return List.of(
+                new ArchivoProyecto(Path.of("Main.pig"), null, TipoLenguaje.PIG_LATIN, codigoPig),
+                new ArchivoProyecto(Path.of("Funciones.y"), null, TipoLenguaje.Y, codigoY),
+                new ArchivoProyecto(Path.of("modelos/seres/Animal.z"), null, TipoLenguaje.ZETARIANO, codigoAnimal),
+                new ArchivoProyecto(Path.of("modelos/animales/Perro.z"), null, TipoLenguaje.ZETARIANO, codigoPerro)
+        );
+    }
+
+    public List<ArchivoFuente> crearProyectoPrueba()
+    {
+        List<ArchivoProyecto> archivos = crearProyectoPruebaCompleto();
+        List<ArchivoFuente> fuentes = new ArrayList<>(archivos.size());
+        for (ArchivoProyecto archivo : archivos)
+        {
+            fuentes.add(archivo.aArchivoFuente());
+        }
+        return fuentes;
     }
 
     private String construirResumenConsola(int totalArchivos, int totalUnidades, List<ErrorCompilacion> errores, ResultadoAnalisisSemantico resultadoSemantico)
