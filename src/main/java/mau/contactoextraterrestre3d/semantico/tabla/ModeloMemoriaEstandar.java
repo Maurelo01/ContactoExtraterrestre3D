@@ -9,13 +9,14 @@ import mau.contactoextraterrestre3d.base.AlertadorError;
 
 public final class ModeloMemoriaEstandar implements ModeloMemoria
 {
+    public static final int SLOTS_ENCABEZADO_CLASE = 1;
     private static final int SLOTS_REFERENCIA = 1;
     private final EvaluadorDimensionConstante evaluadorDimension;
     private final int offsetBaseClaseRaiz;
 
     public ModeloMemoriaEstandar()
     {
-        this(new EvaluadorDimensionConstante(), 0);
+        this(new EvaluadorDimensionConstante(), SLOTS_ENCABEZADO_CLASE);
     }
 
     public ModeloMemoriaEstandar(EvaluadorDimensionConstante evaluadorDimension, int offsetBaseClaseRaiz)
