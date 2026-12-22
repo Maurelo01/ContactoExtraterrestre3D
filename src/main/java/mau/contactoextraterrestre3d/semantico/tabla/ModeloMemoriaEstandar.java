@@ -29,7 +29,14 @@ public final class ModeloMemoriaEstandar implements ModeloMemoria
     @Override
     public int tamañoVariable(EntradaTipo tipo, List<Expresion> dimensiones, AlertadorError alertador)
     {
-        return calcularTamañoVecino(tipo, dimensiones, alertador);
+        Objects.requireNonNull(tipo, "El tipo es obligatorio");
+        if (dimensiones != null && !dimensiones.isEmpty())
+        {
+            evaluadorDimension.calcularTotalElementos(dimensiones, alertador);
+            return SLOTS_REFERENCIA;
+        }
+        if (tipo.esEstructura() || tipo.esArreglo()) return SLOTS_REFERENCIA;
+        return tipo.slotsEnPila();
     }
 
     @Override
@@ -37,14 +44,25 @@ public final class ModeloMemoriaEstandar implements ModeloMemoria
     {
         Objects.requireNonNull(tipo, "El tipo del parametro es obligatorio");
         TipoPasoParametro modo = modoPaso == null ? TipoPasoParametro.VALOR : modoPaso;
-        if (modo != TipoPasoParametro.VALOR) return SLOTS_REFERENCIA;
+        if (modo != TipoPasoParametro.VALOR || tipo.esEstructura() || tipo.esArreglo()) return SLOTS_REFERENCIA;
         return tipo.slotsEnPila();
     }
 
     @Override
     public int tamañoCampoEstructura(EntradaTipo tipo, List<Expresion> dimensiones, AlertadorError alertador)
     {
-        return calcularTamañoVecino(tipo, dimensiones, alertador);
+        Objects.requireNonNull(tipo, "El tipo del campo es obligatorio");
+        if (dimensiones == null || dimensiones.isEmpty())
+        {
+            return tipo.slotsEnPila();
+        }
+        OptionalInt totalElementos = evaluadorDimension.calcularTotalElementos(dimensiones, alertador);
+        EntradaTipo elemento = tipo.esArreglo() ? tipo.tipoBase() : tipo;
+        int tamañoElemento = Math.max(1, elemento.slotsEnPila());
+        int encabezado = dimensiones.size();
+
+        if (totalElementos.isEmpty()) return encabezado + tamañoElemento;
+        return encabezado + (totalElementos.getAsInt() * tamañoElemento);
     }
 
     @Override
