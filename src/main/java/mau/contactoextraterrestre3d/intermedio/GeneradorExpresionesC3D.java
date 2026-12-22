@@ -8,6 +8,7 @@ import java.util.Optional;
 import mau.contactoextraterrestre3d.ast.expresion.*;
 import mau.contactoextraterrestre3d.ast.operador.OpeBinario;
 import mau.contactoextraterrestre3d.ast.operador.OpeUnario;
+import mau.contactoextraterrestre3d.ast.tipo.TipoPasoParametro;
 import mau.contactoextraterrestre3d.base.TipoLenguaje;
 import mau.contactoextraterrestre3d.semantico.tabla.Ambito;
 import mau.contactoextraterrestre3d.semantico.tabla.CategoriaSimbolo;
@@ -407,6 +408,19 @@ public final class GeneradorExpresionesC3D implements VisitanteExpresion<String>
         {
             if (destino.categoria() == CategoriaSimbolo.METODO) ctx.liberarTemporalVivo(args.get(0));
         }
+        
+        List<Simbolo> params = ctx.buscadorMiembros().obtenerParametrosInvocable(destino);
+        for (int i = 0; i < Math.min(evaluados.size(), params.size()); i++)
+        {
+            Simbolo param = params.get(i);
+            if (param.modoPaso() == TipoPasoParametro.VALOR && param.tipo().esEstructura())
+            {
+                String tCopia = emitirReservaEstructuraVacia(param.tipo());
+                emitirCopiaBloqueHeap(evaluados.get(i), tCopia, param.tipo().tamaño());
+                evaluados.set(i, tCopia);
+            }
+        }
+        
         args.addAll(evaluados);
 
         String etiqueta = ctx.etiquetaDe(destino);
@@ -454,6 +468,20 @@ public final class GeneradorExpresionesC3D implements VisitanteExpresion<String>
         c3d.escribirHeap(tObj, String.valueOf(tipoClase.id()), "encabezado classId=" + tipoClase.nombre());
 
         inicializarAtributosObjetoPorDefecto(tObj, tipoClase);
+        
+        Optional<String> initClaseOpt = ctx.etiquetaInicializadorClase(tipoClase);
+        if (initClaseOpt.isPresent())
+        {
+            ctx.registrarTemporalVivo(tObj);
+            try
+            {
+                ctx.invocarSubrutinaConGuardado(initClaseOpt.get(), List.of(tObj), false, "init " + tipoClase.nombre());
+            }
+            finally
+            {
+                ctx.liberarTemporalVivo(tObj);
+            }
+        }
 
         Optional<Simbolo> ctorOpt = ctx.simboloDe(nodo);
         if (ctorOpt.isPresent())
@@ -784,6 +812,26 @@ public final class GeneradorExpresionesC3D implements VisitanteExpresion<String>
             String tDir = (i == 0) ? tBase : c3d.nuevoTemporal();
             if (i > 0) c3d.emitir(OperadorC3D.SUMA, tBase, String.valueOf(i), tDir);
             c3d.escribirHeap(tDir, "0");
+        }
+
+        List<Simbolo> campos = ctx.buscadorMiembros().listarCamposEstructura(tipoEst);
+        for (Simbolo campo : campos)
+        {
+            String tDirCampo = (campo.direccion() == 0) ? tBase : c3d.nuevoTemporal();
+            if (campo.direccion() > 0) c3d.emitir(OperadorC3D.SUMA, tBase, String.valueOf(campo.direccion()), tDirCampo);
+
+            if (campo.tipo().esEstructura()) inicializarEstructuraPorDefectoEnSitio(tDirCampo, campo.tipo());
+            else if (campo.tipo().esArreglo())
+            {
+                List<Integer> dims = ctx.dimensionesDeCampo(campo);
+                for (int d = 0; d < dims.size(); d++)
+                {
+                    String tDirDim = (d == 0) ? tDirCampo : c3d.nuevoTemporal();
+                    if (d > 0) c3d.emitir(OperadorC3D.SUMA, tDirCampo, String.valueOf(d), tDirDim);
+                    c3d.escribirHeap(tDirDim, String.valueOf(dims.get(d)), "header inline " + campo.nombre() + "[" + d + "]");
+                }
+            }
+            else if (campo.tipo().esReferencia()) c3d.escribirHeap(tDirCampo, String.valueOf(ConvencionMemoriaC3D.VALOR_NULO), "default null " + campo.nombre());
         }
     }
 

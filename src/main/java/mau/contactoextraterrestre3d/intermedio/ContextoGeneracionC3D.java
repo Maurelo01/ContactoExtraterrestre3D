@@ -28,6 +28,8 @@ public final class ContextoGeneracionC3D
     private final BuscadorMiembros buscadorMiembros;
     private final RutinasNativasC3D rutinas;
     private final Map<Integer, String> etiquetasPorIdSimbolo = new HashMap<>();
+    private final Map<Integer, String> inicializadoresClasePorIdTipo = new HashMap<>();
+    private final Map<Integer, List<Integer>> dimensionesCamposPorIdSimbolo = new HashMap<>();
 
     private TipoLenguaje lenguajeActual = TipoLenguaje.PIG_LATIN;
     private boolean enBloquePrincipal = true;
@@ -94,6 +96,44 @@ public final class ContextoGeneracionC3D
         this.invocableActual = invocable;
         this.etiquetaFinActual = c3d.nombres().etiquetaFinSubrutina(etiquetaDe(invocable));
         this.temporalesVivos.clear();
+    }
+    
+    public void entrarInicializadorClase(TipoLenguaje lenguaje, EntradaTipo clasePropietaria, String etiquetaInicializador)
+    {
+        Objects.requireNonNull(clasePropietaria, "La clase propietaria es obligatoria");
+        Objects.requireNonNull(etiquetaInicializador, "La etiqueta del inicializador es obligatoria");
+        this.lenguajeActual = Objects.requireNonNull(lenguaje, "El lenguaje es obligatorio");
+        this.enBloquePrincipal = false;
+        this.tamanoMarcoActual = ConvencionMemoriaC3D.SLOTS_CONTROL_MARCO + 1; // ret, idRet, this
+        this.claseActual = clasePropietaria;
+        this.invocableActual = null;
+        this.etiquetaFinActual = c3d.nombres().etiquetaFinSubrutina(etiquetaInicializador);
+        this.temporalesVivos.clear();
+    }
+
+    public void registrarInicializadorClase(EntradaTipo tipoClase, String etiquetaInicializador)
+    {
+        Objects.requireNonNull(tipoClase, "El tipo de clase es obligatorio");
+        Objects.requireNonNull(etiquetaInicializador, "La etiqueta es obligatoria");
+        inicializadoresClasePorIdTipo.put(tipoClase.id(), etiquetaInicializador);
+    }
+
+    public Optional<String> etiquetaInicializadorClase(EntradaTipo tipoClase)
+    {
+        if (tipoClase == null) return Optional.empty();
+        return Optional.ofNullable(inicializadoresClasePorIdTipo.get(tipoClase.id()));
+    }
+
+    public void registrarDimensionesCampo(Simbolo campo, List<Integer> dimensiones)
+    {
+        if (campo == null || dimensiones == null || dimensiones.isEmpty()) return;
+        dimensionesCamposPorIdSimbolo.put(campo.id(), List.copyOf(dimensiones));
+    }
+
+    public List<Integer> dimensionesDeCampo(Simbolo campo)
+    {
+        if (campo == null) return List.of();
+        return dimensionesCamposPorIdSimbolo.getOrDefault(campo.id(), List.of());
     }
 
     public void definirLenguajeActual(TipoLenguaje lenguaje)
