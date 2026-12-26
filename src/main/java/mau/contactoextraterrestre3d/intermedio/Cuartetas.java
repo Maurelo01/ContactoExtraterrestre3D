@@ -2,9 +2,9 @@ package mau.contactoextraterrestre3d.intermedio;
 
 import java.util.Objects;
 
-public record Cuadrupla(OperadorC3D op, String arg1, String arg2, String resultado, String comentario)
+public record Cuartetas(OperadorC3D op, String arg1, String arg2, String resultado, String comentario)
 {
-    public Cuadrupla
+    public Cuartetas
     {
         Objects.requireNonNull(op, "El operador de la cuadrupla es obligatorio");
         arg1 = arg1 == null ? "" : arg1;
@@ -13,7 +13,7 @@ public record Cuadrupla(OperadorC3D op, String arg1, String arg2, String resulta
         comentario = comentario == null ? "" : comentario;
     }
 
-    public Cuadrupla(OperadorC3D op, String arg1, String arg2, String resultado)
+    public Cuartetas(OperadorC3D op, String arg1, String arg2, String resultado)
     {
         this(op, arg1, arg2, resultado, "");
     }

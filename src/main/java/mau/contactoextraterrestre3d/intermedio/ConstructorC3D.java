@@ -9,7 +9,7 @@ public final class ConstructorC3D
 {
     private final GeneradorNombresC3D nombres;
     private final TablaRetornos tablaRetornos;
-    private final List<Cuadrupla> cuadruplas = new ArrayList<>();
+    private final List<Cuartetas> cuartetas = new ArrayList<>();
 
     public ConstructorC3D()
     {
@@ -39,12 +39,12 @@ public final class ConstructorC3D
 
     public void emitir(OperadorC3D op, String arg1, String arg2, String resultado)
     {
-        cuadruplas.add(new Cuadrupla(op, arg1, arg2, resultado));
+        cuartetas.add(new Cuartetas(op, arg1, arg2, resultado));
     }
 
     public void emitir(OperadorC3D op, String arg1, String arg2, String resultado, String comentario)
     {
-        cuadruplas.add(new Cuadrupla(op, arg1, arg2, resultado, comentario));
+        cuartetas.add(new Cuartetas(op, arg1, arg2, resultado, comentario));
     }
 
     public void comentario(String texto)
@@ -174,12 +174,12 @@ public final class ConstructorC3D
         emitir(OperadorC3D.LEER_CARACTER_RAW, "", "", destino);
     }
 
-    public String emitirLlamadaSubrutina(String etiquetaDestino, List<String> argumentosEnOrden, int tamanoMarcoActual, boolean devuelveValor, String descripcion)
+    public String emitirLlamadaSubrutina(String etiquetaDestino, List<String> argumentosEnOrden, int tamañoMarcoActual, boolean devuelveValor, String descripcion)
     {
         SitioRetorno sitio = tablaRetornos.registrarLlamada(etiquetaDestino, descripcion);
 
         String tBase = nuevoTemporal();
-        emitir(OperadorC3D.SUMA, ConvencionMemoriaC3D.REGISTRO_P, String.valueOf(tamanoMarcoActual), tBase, "base del marco para " + etiquetaDestino);
+        emitir(OperadorC3D.SUMA, ConvencionMemoriaC3D.REGISTRO_P, String.valueOf(tamañoMarcoActual), tBase, "base del marco para " + etiquetaDestino);
 
         for (int i = 0; i < argumentosEnOrden.size(); i++)
         {
@@ -193,7 +193,7 @@ public final class ConstructorC3D
         emitir(OperadorC3D.SUMA, tBase, String.valueOf(ConvencionMemoriaC3D.OFFSET_ID_RETORNO), tDirRetId);
         escribirStack(tDirRetId, String.valueOf(sitio.id()), "id de retorno -> " + sitio.etiquetaRetorno());
 
-        emitir(OperadorC3D.SUMA, ConvencionMemoriaC3D.REGISTRO_P, String.valueOf(tamanoMarcoActual), ConvencionMemoriaC3D.REGISTRO_P, "cambio de ambito");
+        emitir(OperadorC3D.SUMA, ConvencionMemoriaC3D.REGISTRO_P, String.valueOf(tamañoMarcoActual), ConvencionMemoriaC3D.REGISTRO_P, "cambio de ambito");
         saltar(etiquetaDestino, "llamada a " + etiquetaDestino);
         etiqueta(sitio.etiquetaRetorno());
 
@@ -204,7 +204,7 @@ public final class ConstructorC3D
             leerStack(ConvencionMemoriaC3D.REGISTRO_P, tRetorno, "recoger valor de retorno");
         }
 
-        emitir(OperadorC3D.RESTA, ConvencionMemoriaC3D.REGISTRO_P, String.valueOf(tamanoMarcoActual), ConvencionMemoriaC3D.REGISTRO_P, "restaurar ambito");
+        emitir(OperadorC3D.RESTA, ConvencionMemoriaC3D.REGISTRO_P, String.valueOf(tamañoMarcoActual), ConvencionMemoriaC3D.REGISTRO_P, "restaurar ambito");
         return tRetorno;
     }
 
@@ -216,11 +216,11 @@ public final class ConstructorC3D
 
     public ProgramaC3D construir()
     {
-        return construir(ConvencionMemoriaC3D.TAMANO_STACK_DEFECTO, ConvencionMemoriaC3D.TAMANO_HEAP_DEFECTO);
+        return construir(ConvencionMemoriaC3D.TAMAÑO_STACK_DEFECTO, ConvencionMemoriaC3D.TAMAÑO_HEAP_DEFECTO);
     }
 
-    public ProgramaC3D construir(int tamanoStack, int tamanoHeap)
+    public ProgramaC3D construir(int tamañoStack, int tamañoHeap)
     {
-        return new ProgramaC3D(cuadruplas, nombres.listarTemporales(), tamanoStack, tamanoHeap);
+        return new ProgramaC3D(cuartetas, nombres.listarTemporales(), tamañoStack, tamañoHeap);
     }
 }

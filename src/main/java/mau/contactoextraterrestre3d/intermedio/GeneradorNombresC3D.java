@@ -62,7 +62,7 @@ public final class GeneradorNombresC3D
     {
         Objects.requireNonNull(clase, "El tipo de clase es obligatorio");
         Objects.requireNonNull(constructor, "El simbolo del constructor es obligatorio");
-        return construirEtiquetaMiembro("ctor", clase.nombre(), null, constructor.tiposParametros());
+        return construirEtiquetaMiembro("const", clase.nombre(), null, constructor.tiposParametros());
     }
 
     public String etiquetaMetodo(EntradaTipo clase, Simbolo metodo)
@@ -101,7 +101,7 @@ public final class GeneradorNombresC3D
 
     public String limpiarIdentificador(String texto)
     {
-        if (texto == null || texto.isBlank()) return "anon";
+        if (texto == null || texto.isBlank()) return "default";
         StringBuilder sb = new StringBuilder(texto.length());
         for (int i = 0; i < texto.length(); i++)
         {

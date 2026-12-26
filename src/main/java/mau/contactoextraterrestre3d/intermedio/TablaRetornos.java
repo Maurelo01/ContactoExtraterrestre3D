@@ -20,7 +20,7 @@ public final class TablaRetornos
     public void registrarSubrutina(String etiquetaSubrutina)
     {
         Objects.requireNonNull(etiquetaSubrutina, "La etiqueta de subrutina es obligatoria");
-        sitiosPorSubrutina.computeIfAbsent(etiquetaSubrutina, k -> new ArrayList<>());
+        sitiosPorSubrutina.computeIfAbsent(etiquetaSubrutina, ignorado -> new ArrayList<>());
     }
 
     public SitioRetorno registrarLlamada(String etiquetaSubrutina, String descripcionLlamada)
@@ -29,7 +29,7 @@ public final class TablaRetornos
         int id = nombres.siguienteIdRetorno();
         String etiquetaRet = nombres.etiquetaRetorno(id);
         SitioRetorno sitio = new SitioRetorno(id, etiquetaRet, descripcionLlamada == null ? "" : descripcionLlamada);
-        sitiosPorSubrutina.computeIfAbsent(etiquetaSubrutina, k -> new ArrayList<>()).add(sitio);
+        sitiosPorSubrutina.computeIfAbsent(etiquetaSubrutina, ignorado -> new ArrayList<>()).add(sitio);
         return sitio;
     }
 

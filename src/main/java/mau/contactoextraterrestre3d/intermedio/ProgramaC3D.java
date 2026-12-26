@@ -3,14 +3,14 @@ package mau.contactoextraterrestre3d.intermedio;
 import java.util.List;
 import java.util.Objects;
 
-public record ProgramaC3D(List<Cuadrupla> cuadruplas, List<String> temporales, int tamanoStack, int tamanoHeap)
+public record ProgramaC3D(List<Cuartetas> cuadruplas, List<String> temporales, int tamañoStack, int tamañoHeap)
 {
     public ProgramaC3D
     {
         cuadruplas = cuadruplas == null ? List.of() : List.copyOf(cuadruplas);
         temporales = temporales == null ? List.of() : List.copyOf(temporales);
-        if (tamanoStack <= 0) throw new IllegalArgumentException("El tamano del stack debe ser positivo");
-        if (tamanoHeap <= 0) throw new IllegalArgumentException("El tamano del heap debe ser positivo");
+        if (tamañoStack <= 0) throw new IllegalArgumentException("El tamaño del stack debe ser positivo");
+        if (tamañoHeap <= 0) throw new IllegalArgumentException("El tamaño del heap debe ser positivo");
     }
 
     public int totalCuadruplas()
@@ -36,7 +36,7 @@ public record ProgramaC3D(List<Cuadrupla> cuadruplas, List<String> temporales, i
     private boolean contieneOperador(OperadorC3D op)
     {
         Objects.requireNonNull(op);
-        for (Cuadrupla c : cuadruplas)
+        for (Cuartetas c : cuadruplas)
         {
             if (c.op() == op) return true;
         }
