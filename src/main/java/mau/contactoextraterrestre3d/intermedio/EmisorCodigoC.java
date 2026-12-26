@@ -16,9 +16,9 @@ public final class EmisorCodigoC implements EmisorCodigo
         emitirEncabezado(sb, programa);
 
         sb.append("int main()\n{\n");
-        for (Cuadrupla q : programa.cuadruplas())
+        for (Cuartetas c : programa.cuadruplas())
         {
-            emitirInstruccion(sb, q);
+            emitirInstruccion(sb, c);
         }
         sb.append("}\n");
 
@@ -28,8 +28,8 @@ public final class EmisorCodigoC implements EmisorCodigo
     private void emitirEncabezado(StringBuilder sb, ProgramaC3D programa)
     {
         sb.append("#include <stdio.h>\n\n");
-        sb.append("double ").append(ConvencionMemoriaC3D.NOMBRE_STACK).append('[').append(programa.tamanoStack()).append("];\n");
-        sb.append("double ").append(ConvencionMemoriaC3D.NOMBRE_HEAP).append('[').append(programa.tamanoHeap()).append("];\n");
+        sb.append("double ").append(ConvencionMemoriaC3D.NOMBRE_STACK).append('[').append(programa.tamañoStack()).append("];\n");
+        sb.append("double ").append(ConvencionMemoriaC3D.NOMBRE_HEAP).append('[').append(programa.tamañoHeap()).append("];\n");
         sb.append("double ").append(ConvencionMemoriaC3D.REGISTRO_P).append(";\n");
         sb.append("double ").append(ConvencionMemoriaC3D.REGISTRO_H).append(";\n");
 
@@ -50,60 +50,60 @@ public final class EmisorCodigoC implements EmisorCodigo
         sb.append('\n');
     }
 
-    private void emitirInstruccion(StringBuilder sb, Cuadrupla q)
+    private void emitirInstruccion(StringBuilder sb, Cuartetas c)
     {
-        if (q.op() == OperadorC3D.COMENTARIO)
+        if (c.op() == OperadorC3D.COMENTARIO)
         {
-            sb.append("        // ").append(q.comentario()).append('\n');
+            sb.append("        // ").append(c.comentario()).append('\n');
             return;
         }
-        if (q.op() == OperadorC3D.ETIQUETA)
+        if (c.op() == OperadorC3D.ETIQUETA)
         {
-            sb.append("    ").append(q.resultado()).append(':');
-            agregarComentario(sb, q);
+            sb.append("    ").append(c.resultado()).append(':');
+            agregarComentario(sb, c);
             sb.append('\n');
             return;
         }
 
         sb.append("        ");
-        switch (q.op())
+        switch (c.op())
         {
-            case SUMA -> sb.append(q.resultado()).append(" = ").append(q.arg1()).append(" + ").append(q.arg2()).append(';');
-            case RESTA -> sb.append(q.resultado()).append(" = ").append(q.arg1()).append(" - ").append(q.arg2()).append(';');
-            case MULTIPLICACION -> sb.append(q.resultado()).append(" = ").append(q.arg1()).append(" * ").append(q.arg2()).append(';');
-            case DIVISION -> sb.append(q.resultado()).append(" = ").append(q.arg1()).append(" / ").append(q.arg2()).append(';');
-            case MODULO -> sb.append(q.resultado()).append(" = (int)").append(q.arg1()).append(" % (int)").append(q.arg2()).append(';');
-            case MENOS_UNARIO -> sb.append(q.resultado()).append(" = -").append(q.arg1()).append(';');
-            case CAST_ENTERO -> sb.append(q.resultado()).append(" = (int)").append(q.arg1()).append(';');
-            case COPIA -> sb.append(q.resultado()).append(" = ").append(q.arg1()).append(';');
-            case GOTO -> sb.append("goto ").append(q.resultado()).append(';');
+            case SUMA -> sb.append(c.resultado()).append(" = ").append(c.arg1()).append(" + ").append(c.arg2()).append(';');
+            case RESTA -> sb.append(c.resultado()).append(" = ").append(c.arg1()).append(" - ").append(c.arg2()).append(';');
+            case MULTIPLICACION -> sb.append(c.resultado()).append(" = ").append(c.arg1()).append(" * ").append(c.arg2()).append(';');
+            case DIVISION -> sb.append(c.resultado()).append(" = ").append(c.arg1()).append(" / ").append(c.arg2()).append(';');
+            case MODULO -> sb.append(c.resultado()).append(" = (int)").append(c.arg1()).append(" % (int)").append(c.arg2()).append(';');
+            case MENOS_UNARIO -> sb.append(c.resultado()).append(" = -").append(c.arg1()).append(';');
+            case CAST_ENTERO -> sb.append(c.resultado()).append(" = (int)").append(c.arg1()).append(';');
+            case COPIA -> sb.append(c.resultado()).append(" = ").append(c.arg1()).append(';');
+            case GOTO -> sb.append("goto ").append(c.resultado()).append(';');
             case IF_IGUAL, IF_DIFERENTE, IF_MENOR, IF_MENOR_IGUAL, IF_MAYOR, IF_MAYOR_IGUAL ->
-                    sb.append("if (").append(q.arg1()).append(' ').append(q.op().operadorRelacionalC()).append(' ')
-                            .append(q.arg2()).append(") goto ").append(q.resultado()).append(';');
-            case LEER_STACK -> sb.append(q.resultado()).append(" = ").append(ConvencionMemoriaC3D.NOMBRE_STACK)
-                    .append("[(int)").append(q.arg2()).append("];");
+                    sb.append("if (").append(c.arg1()).append(' ').append(c.op().operadorRelacionalC()).append(' ')
+                            .append(c.arg2()).append(") goto ").append(c.resultado()).append(';');
+            case LEER_STACK -> sb.append(c.resultado()).append(" = ").append(ConvencionMemoriaC3D.NOMBRE_STACK)
+                    .append("[(int)").append(c.arg2()).append("];");
             case ESCRIBIR_STACK -> sb.append(ConvencionMemoriaC3D.NOMBRE_STACK)
-                    .append("[(int)").append(q.arg2()).append("] = ").append(q.arg1()).append(';');
-            case LEER_HEAP -> sb.append(q.resultado()).append(" = ").append(ConvencionMemoriaC3D.NOMBRE_HEAP)
-                    .append("[(int)").append(q.arg2()).append("];");
+                    .append("[(int)").append(c.arg2()).append("] = ").append(c.arg1()).append(';');
+            case LEER_HEAP -> sb.append(c.resultado()).append(" = ").append(ConvencionMemoriaC3D.NOMBRE_HEAP)
+                    .append("[(int)").append(c.arg2()).append("];");
             case ESCRIBIR_HEAP -> sb.append(ConvencionMemoriaC3D.NOMBRE_HEAP)
-                    .append("[(int)").append(q.arg2()).append("] = ").append(q.arg1()).append(';');
-            case IMPRIMIR_ENTERO -> sb.append("printf(\"%d\", (int)").append(q.arg1()).append(");");
-            case IMPRIMIR_DECIMAL -> sb.append("printf(\"%g\", ").append(q.arg1()).append(");");
-            case IMPRIMIR_CARACTER -> sb.append("printf(\"%c\", (char)(int)").append(q.arg1()).append(");");
-            case LEER_ENTERO -> sb.append("scanf(\"%d\", &_io_int); ").append(q.resultado()).append(" = _io_int;");
-            case LEER_DECIMAL -> sb.append("scanf(\"%lf\", &").append(q.resultado()).append(");");
-            case LEER_CARACTER -> sb.append("scanf(\" %c\", &_io_char); ").append(q.resultado()).append(" = (int)_io_char;");
-            case LEER_CARACTER_RAW -> sb.append(q.resultado()).append(" = getchar();");
+                    .append("[(int)").append(c.arg2()).append("] = ").append(c.arg1()).append(';');
+            case IMPRIMIR_ENTERO -> sb.append("printf(\"%d\", (int)").append(c.arg1()).append(");");
+            case IMPRIMIR_DECIMAL -> sb.append("printf(\"%g\", ").append(c.arg1()).append(");");
+            case IMPRIMIR_CARACTER -> sb.append("printf(\"%c\", (char)(int)").append(c.arg1()).append(");");
+            case LEER_ENTERO -> sb.append("scanf(\"%d\", &_io_int); ").append(c.resultado()).append(" = _io_int;");
+            case LEER_DECIMAL -> sb.append("scanf(\"%lf\", &").append(c.resultado()).append(");");
+            case LEER_CARACTER -> sb.append("scanf(\" %c\", &_io_char); ").append(c.resultado()).append(" = (int)_io_char;");
+            case LEER_CARACTER_RAW -> sb.append(c.resultado()).append(" = getchar();");
             case FIN_PROGRAMA -> sb.append("return 0;");
             case ETIQUETA, COMENTARIO -> { }
         }
-        agregarComentario(sb, q);
+        agregarComentario(sb, c);
         sb.append('\n');
     }
 
-    private void agregarComentario(StringBuilder sb, Cuadrupla q)
+    private void agregarComentario(StringBuilder sb, Cuartetas c)
     {
-        if (q.tieneComentario()) sb.append("  // ").append(q.comentario());
+        if (c.tieneComentario()) sb.append("  // ").append(c.comentario());
     }
 }

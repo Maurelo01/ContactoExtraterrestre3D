@@ -6,8 +6,8 @@ import mau.contactoextraterrestre3d.semantico.tabla.Simbolo;
 
 public final class ConvencionMemoriaC3D
 {
-    public static final int TAMANO_STACK_DEFECTO = 1000000;
-    public static final int TAMANO_HEAP_DEFECTO = 1000000;
+    public static final int TAMAÑO_STACK_DEFECTO = 1000000;
+    public static final int TAMAÑO_HEAP_DEFECTO = 1000000;
 
     public static final String NOMBRE_STACK = "stack";
     public static final String NOMBRE_HEAP = "heap";
@@ -49,7 +49,7 @@ public final class ConvencionMemoriaC3D
         return SLOTS_CONTROL_MARCO + simboloEnMarco.direccion();
     }
 
-    public static int tamanoMarcoBaseSubprograma(Simbolo invocable)
+    public static int tamañoMarcoBaseSubprograma(Simbolo invocable)
     {
         Objects.requireNonNull(invocable, "El simbolo invocable es obligatorio");
         return SLOTS_CONTROL_MARCO + invocable.tamañoMarco();

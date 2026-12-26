@@ -12,20 +12,20 @@ public final class AdaptadorCuadruplasVista
     public TablaTabular construirTabla(ProgramaC3D programa)
     {
         Objects.requireNonNull(programa, "El programa C3D es obligatorio");
-        List<Cuadrupla> lista = programa.cuadruplas();
+        List<Cuartetas> lista = programa.cuadruplas();
         List<List<String>> filas = new ArrayList<>(lista.size());
 
         for (int i = 0; i < lista.size(); i++)
         {
-            Cuadrupla q = lista.get(i);
+            Cuartetas q = lista.get(i);
             filas.add(List.of(
                     String.valueOf(i),
                     q.op().simbolo(),
-                    q.arg1().isEmpty() ? "—" : q.arg1(),
-                    q.arg2().isEmpty() ? "—" : q.arg2(),
-                    q.resultado().isEmpty() ? "—" : q.resultado(),
-                    q.comentario().isEmpty() ? "—" : q.comentario()));
+                    q.arg1().isEmpty() ? "-" : q.arg1(),
+                    q.arg2().isEmpty() ? "-" : q.arg2(),
+                    q.resultado().isEmpty() ? "-" : q.resultado(),
+                    q.comentario().isEmpty() ? "-" : q.comentario()));
         }
-        return new TablaTabular("CUADRUPLOS C3D", COLUMNAS, filas);
+        return new TablaTabular("CUADRUPLAS C3D", COLUMNAS, filas);
     }
 }

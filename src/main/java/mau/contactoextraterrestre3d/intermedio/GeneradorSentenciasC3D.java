@@ -466,9 +466,7 @@ public final class GeneradorSentenciasC3D implements VisitanteSentencia<Void>
     @Override
     public Void visitarLlamadaThis(SentenciaLlamadaThis nodo)
     {
-        Simbolo ctorDestino = ctx.simboloDe(nodo).orElseThrow(
-                () -> new IllegalStateException("Llamada this(...) sin constructor anotado")
-        );
+        Simbolo ctorDestino = ctx.simboloDe(nodo).orElseThrow(() -> new IllegalStateException("Llamada this(...) sin constructor anotado"));
 
         String tThis = ctx.emitirLecturaThis();
         ctx.registrarTemporalVivo(tThis);

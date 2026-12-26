@@ -4,11 +4,11 @@ import java.util.List;
 import java.util.Objects;
 import mau.contactoextraterrestre3d.ast.UnidadCompilacion;
 import mau.contactoextraterrestre3d.base.ErrorCompilacion;
-import mau.contactoextraterrestre3d.semantico.tabla.ResultadoTablaSimbolos;
+import mau.contactoextraterrestre3d.intermedio.ProgramaC3D;
 import mau.contactoextraterrestre3d.semantico.tabla.TablaTabular;
 import mau.contactoextraterrestre3d.semantico.verificacion.ResultadoAnalisisSemantico;
 
-public record ResultadoCompilacionIde(int archivosAnalizados, List<UnidadCompilacion> unidades, ResultadoAnalisisSemantico resultadoSemantico, TablaTabular tablaTipos, TablaTabular tablaSimbolos, TablaTabular tablaAnotaciones, TablaTabular tablaErrores, List<ErrorCompilacion> errores, String resumenConsola)
+public record ResultadoCompilacionIde(int totalArchivos, List<UnidadCompilacion> unidades, ResultadoAnalisisSemantico resultadoSemantico, TablaTabular tablaTipos, TablaTabular tablaSimbolos, TablaTabular tablaAnotaciones, TablaTabular tablaErrores, List<ErrorCompilacion> errores, ProgramaC3D programaC3D, TablaTabular tablaCuadruplas, String codigoC, String resumenConsola)
 {
     public ResultadoCompilacionIde
     {
@@ -19,16 +19,18 @@ public record ResultadoCompilacionIde(int archivosAnalizados, List<UnidadCompila
         Objects.requireNonNull(tablaAnotaciones, "La tabla de anotaciones es obligatoria");
         Objects.requireNonNull(tablaErrores, "La tabla de errores es obligatoria");
         errores = errores == null ? List.of() : List.copyOf(errores);
+        Objects.requireNonNull(tablaCuadruplas, "La tabla de cuadruplas es obligatoria");
+        codigoC = codigoC == null ? "" : codigoC;
         resumenConsola = resumenConsola == null ? "" : resumenConsola;
     }
 
-    public ResultadoTablaSimbolos resultadoTablas()
-    {
-        return resultadoSemantico.tablas();
-    }
-    
     public boolean tieneErrores()
     {
         return !errores.isEmpty();
+    }
+
+    public boolean tieneCodigoIntermedio()
+    {
+        return programaC3D != null && !codigoC.isBlank();
     }
 }

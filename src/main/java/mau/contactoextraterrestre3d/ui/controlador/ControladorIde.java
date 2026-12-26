@@ -14,6 +14,13 @@ import mau.contactoextraterrestre3d.base.AlertadorErrorMemoria;
 import mau.contactoextraterrestre3d.base.ArchivoFuente;
 import mau.contactoextraterrestre3d.base.ErrorCompilacion;
 import mau.contactoextraterrestre3d.base.TipoLenguaje;
+import mau.contactoextraterrestre3d.intermedio.AdaptadorCuadruplasVista;
+import mau.contactoextraterrestre3d.intermedio.EmisorCodigo;
+import mau.contactoextraterrestre3d.intermedio.EmisorCodigoC;
+import mau.contactoextraterrestre3d.intermedio.GeneradorC3D;
+import mau.contactoextraterrestre3d.intermedio.ProgramaC3D;
+import mau.contactoextraterrestre3d.intermedio.ResultadoEjecucionC;
+import mau.contactoextraterrestre3d.intermedio.ServicioEjecucionC;
 import mau.contactoextraterrestre3d.semantico.tabla.AdaptadorTablasVista;
 import mau.contactoextraterrestre3d.semantico.tabla.FormateadorTablas;
 import mau.contactoextraterrestre3d.semantico.tabla.FormateadorTablasConsola;
@@ -28,6 +35,7 @@ import mau.contactoextraterrestre3d.ui.modelo.ResultadoCompilacionIde;
 public final class ControladorIde
 {
     private static final Pattern PATRON_ERROR = Pattern.compile("^\\[([^\\]]+)\\]\\s*\\((.+):(\\d+):(\\d+)\\)\\s*(.*)$");
+    private static final List<String> COLUMNAS_CUADRUPLaS = List.of("#", "Operador", "Arg 1", "Arg 2", "Resultado", "Comentario");
 
     private final ServicioAnalisis servicioAnalisis;
     private final AnalizadorSemantico analizadorSemantico;
@@ -35,13 +43,17 @@ public final class ControladorIde
     private final AdaptadorSemanticaVista adaptadorSemantica;
     private final FormateadorTablas formateador;
     private final ServicioProyecto servicioProyecto;
+    private final GeneradorC3D generadorC3D;
+    private final EmisorCodigo emisorCodigo;
+    private final AdaptadorCuadruplasVista adaptadorCuadruplas;
+    private final ServicioEjecucionC servicioEjecucionC;
 
     public ControladorIde()
     {
-        this(new ServicioAnalisis(), new AnalizadorSemantico(), new AdaptadorTablasVista(), new AdaptadorSemanticaVista(), new FormateadorTablasConsola(), new ServicioProyecto());
+        this(new ServicioAnalisis(), new AnalizadorSemantico(), new AdaptadorTablasVista(), new AdaptadorSemanticaVista(), new FormateadorTablasConsola(), new ServicioProyecto(), new GeneradorC3D(), new EmisorCodigoC(), new AdaptadorCuadruplasVista(), new ServicioEjecucionC());
     }
 
-    public ControladorIde(ServicioAnalisis servicioAnalisis, AnalizadorSemantico analizadorSemantico, AdaptadorTablasVista adaptadorTablas, AdaptadorSemanticaVista adaptadorSemantica, FormateadorTablas formateador, ServicioProyecto servicioProyecto)
+    public ControladorIde(ServicioAnalisis servicioAnalisis, AnalizadorSemantico analizadorSemantico, AdaptadorTablasVista adaptadorTablas, AdaptadorSemanticaVista adaptadorSemantica, FormateadorTablas formateador, ServicioProyecto servicioProyecto, GeneradorC3D generadorC3D, EmisorCodigo emisorCodigo, AdaptadorCuadruplasVista adaptadorCuadruplas, ServicioEjecucionC servicioEjecucionC)
     {
         this.servicioAnalisis = Objects.requireNonNull(servicioAnalisis, "El servicio de analisis es obligatorio");
         this.analizadorSemantico = Objects.requireNonNull(analizadorSemantico, "El analizador semantico es obligatorio");
@@ -49,6 +61,10 @@ public final class ControladorIde
         this.adaptadorSemantica = Objects.requireNonNull(adaptadorSemantica, "El adaptador de semantica es obligatorio");
         this.formateador = Objects.requireNonNull(formateador, "El formateador de tablas es obligatorio");
         this.servicioProyecto = Objects.requireNonNull(servicioProyecto, "El servicio de proyecto es obligatorio");
+        this.generadorC3D = Objects.requireNonNull(generadorC3D, "El generador C3D es obligatorio");
+        this.emisorCodigo = Objects.requireNonNull(emisorCodigo, "El emisor de codigo es obligatorio");
+        this.adaptadorCuadruplas = Objects.requireNonNull(adaptadorCuadruplas, "El adaptador de cuadruplas es obligatorio");
+        this.servicioEjecucionC = Objects.requireNonNull(servicioEjecucionC, "El servicio de ejecucion C es obligatorio");
     }
 
     public ResultadoCompilacionIde analizarProyecto(List<ArchivoFuente> archivos)
@@ -66,9 +82,25 @@ public final class ControladorIde
         List<ErrorCompilacion> errores = alertador.obtenerErrores();
         TablaTabular tablaErrores = construirTablaErrores(errores);
 
-        String resumen = construirResumenConsola(archivos.size(), unidades.size(), errores, resultadoSemantico);
+        ProgramaC3D programaC3D = null;
+        TablaTabular tablaCuadruplas = new TablaTabular("CUADRUPLAS C3D", COLUMNAS_CUADRUPLaS, List.of());
+        String codigoC = "";
 
-        return new ResultadoCompilacionIde(archivos.size(), unidades, resultadoSemantico, tablaTipos, tablaSimbolos, tablaAnotaciones, tablaErrores, errores, resumen);
+        if (errores.isEmpty() && !unidades.isEmpty())
+        {
+            programaC3D = generadorC3D.generar(unidades, resultadoSemantico);
+            tablaCuadruplas = adaptadorCuadruplas.construirTabla(programaC3D);
+            codigoC = emisorCodigo.emitir(programaC3D);
+        }
+
+        String resumen = construirResumenConsola(archivos.size(), unidades.size(), errores, resultadoSemantico, programaC3D);
+
+        return new ResultadoCompilacionIde(archivos.size(), unidades, resultadoSemantico, tablaTipos, tablaSimbolos, tablaAnotaciones, tablaErrores, errores, programaC3D, tablaCuadruplas, codigoC, resumen);
+    }
+
+    public ResultadoEjecucionC ejecutarCodigoC(String codigoC, String entradaEstandar)
+    {
+        return servicioEjecucionC.compilarYEjecutar(codigoC, entradaEstandar);
     }
 
     public Optional<TipoLenguaje> detectarLenguaje(Path ruta)
@@ -189,8 +221,7 @@ public final class ControladorIde
                 new ArchivoProyecto(Path.of("Main.pig"), null, TipoLenguaje.PIG_LATIN, codigoPig),
                 new ArchivoProyecto(Path.of("Funciones.y"), null, TipoLenguaje.Y, codigoY),
                 new ArchivoProyecto(Path.of("modelos/seres/Animal.z"), null, TipoLenguaje.ZETARIANO, codigoAnimal),
-                new ArchivoProyecto(Path.of("modelos/animales/Perro.z"), null, TipoLenguaje.ZETARIANO, codigoPerro)
-        );
+                new ArchivoProyecto(Path.of("modelos/animales/Perro.z"), null, TipoLenguaje.ZETARIANO, codigoPerro));
     }
 
     public List<ArchivoFuente> crearProyectoPrueba()
@@ -204,11 +235,13 @@ public final class ControladorIde
         return fuentes;
     }
 
-    private String construirResumenConsola(int totalArchivos, int totalUnidades, List<ErrorCompilacion> errores, ResultadoAnalisisSemantico resultadoSemantico)
+    private String construirResumenConsola(int totalArchivos, int totalUnidades, List<ErrorCompilacion> errores, ResultadoAnalisisSemantico resultadoSemantico, ProgramaC3D programaC3D)
     {
         ResultadoTablaSimbolos tablas = resultadoSemantico.tablas();
         StringBuilder salida = new StringBuilder();
-        salida.append("Archivos analizados: ").append(totalArchivos).append(" | AST construidos: ").append(totalUnidades).append(" | Errores: ").append(errores.size()).append("\n\n");
+        salida.append("Archivos analizados: ").append(totalArchivos)
+                .append(" | AST construidos: ").append(totalUnidades)
+                .append(" | Errores: ").append(errores.size()).append("\n\n");
 
         if (!errores.isEmpty())
         {
@@ -224,6 +257,13 @@ public final class ControladorIde
         salida.append("Nodos AST vinculados a ambitos: ").append(tablas.ambitosPorNodo().size()).append('\n');
         salida.append("Anotaciones semanticas registradas: ").append(resultadoSemantico.anotaciones().listarAnotaciones().size()).append('\n');
         salida.append("Conversiones implicitas registradas: ").append(resultadoSemantico.anotaciones().listarConversiones().size()).append('\n');
+
+        if (programaC3D != null)
+        {
+            salida.append("Cuadruplas C3D generados: ").append(programaC3D.totalCuadruplas()).append('\n');
+            salida.append("Temporales declarados: ").append(programaC3D.totalTemporales()).append('\n');
+        }
+        else salida.append("Codigo intermedio (C3D): no generado debido a errores previos.\n");
         return salida.toString();
     }
 

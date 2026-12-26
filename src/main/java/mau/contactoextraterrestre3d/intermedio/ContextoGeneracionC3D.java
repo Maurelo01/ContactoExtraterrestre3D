@@ -33,7 +33,7 @@ public final class ContextoGeneracionC3D
 
     private TipoLenguaje lenguajeActual = TipoLenguaje.PIG_LATIN;
     private boolean enBloquePrincipal = true;
-    private int tamanoMarcoActual = 0;
+    private int tamañoMarcoActual = 0;
     private EntradaTipo claseActual;
     private Simbolo invocableActual;
     private String etiquetaFinActual = ConvencionMemoriaC3D.ETIQUETA_FIN;
@@ -75,11 +75,11 @@ public final class ContextoGeneracionC3D
         }
     }
 
-    public void entrarBloquePrincipal(TipoLenguaje lenguaje, int tamanoMarcoPrincipal)
+    public void entrarBloquePrincipal(TipoLenguaje lenguaje, int tamañoMarcoPrincipal)
     {
         this.lenguajeActual = Objects.requireNonNull(lenguaje, "El lenguaje es obligatorio");
         this.enBloquePrincipal = true;
-        this.tamanoMarcoActual = Math.max(0, tamanoMarcoPrincipal);
+        this.tamañoMarcoActual = Math.max(0, tamañoMarcoPrincipal);
         this.claseActual = null;
         this.invocableActual = null;
         this.etiquetaFinActual = ConvencionMemoriaC3D.ETIQUETA_FIN;
@@ -91,7 +91,7 @@ public final class ContextoGeneracionC3D
         Objects.requireNonNull(invocable, "El simbolo invocable es obligatorio");
         this.lenguajeActual = Objects.requireNonNull(lenguaje, "El lenguaje es obligatorio");
         this.enBloquePrincipal = false;
-        this.tamanoMarcoActual = ConvencionMemoriaC3D.tamanoMarcoBaseSubprograma(invocable);
+        this.tamañoMarcoActual = ConvencionMemoriaC3D.tamañoMarcoBaseSubprograma(invocable);
         this.claseActual = clasePropietaria;
         this.invocableActual = invocable;
         this.etiquetaFinActual = c3d.nombres().etiquetaFinSubrutina(etiquetaDe(invocable));
@@ -104,7 +104,7 @@ public final class ContextoGeneracionC3D
         Objects.requireNonNull(etiquetaInicializador, "La etiqueta del inicializador es obligatoria");
         this.lenguajeActual = Objects.requireNonNull(lenguaje, "El lenguaje es obligatorio");
         this.enBloquePrincipal = false;
-        this.tamanoMarcoActual = ConvencionMemoriaC3D.SLOTS_CONTROL_MARCO + 1; // ret, idRet, this
+        this.tamañoMarcoActual = ConvencionMemoriaC3D.SLOTS_CONTROL_MARCO + 1; // ret, idRet, this
         this.claseActual = clasePropietaria;
         this.invocableActual = null;
         this.etiquetaFinActual = c3d.nombres().etiquetaFinSubrutina(etiquetaInicializador);
@@ -174,13 +174,13 @@ public final class ContextoGeneracionC3D
 
     public int desplazamientoSeguroMarco()
     {
-        return tamanoMarcoActual + temporalesVivos.size();
+        return tamañoMarcoActual + temporalesVivos.size();
     }
 
     public String invocarSubrutinaConGuardado(String etiquetaDestino, List<String> argumentosEnOrden, boolean devuelveValor, String descripcion)
     {
         List<String> aGuardar = new ArrayList<>(temporalesVivos);
-        int baseRespaldo = tamanoMarcoActual;
+        int baseRespaldo = tamañoMarcoActual;
 
         for (int i = 0; i < aGuardar.size(); i++)
         {
@@ -189,8 +189,8 @@ public final class ContextoGeneracionC3D
             c3d.escribirStack(tDir, aGuardar.get(i), "guardar temporal vivo " + aGuardar.get(i));
         }
 
-        int tamanoTotalLlamada = baseRespaldo + aGuardar.size();
-        String tRetorno = c3d.emitirLlamadaSubrutina(etiquetaDestino, argumentosEnOrden, tamanoTotalLlamada, devuelveValor, descripcion);
+        int tamañoTotalLlamada = baseRespaldo + aGuardar.size();
+        String tRetorno = c3d.emitirLlamadaSubrutina(etiquetaDestino, argumentosEnOrden, tamañoTotalLlamada, devuelveValor, descripcion);
 
         for (int i = aGuardar.size() - 1; i >= 0; i--)
         {
@@ -245,7 +245,7 @@ public final class ContextoGeneracionC3D
     public RutinasNativasC3D rutinas() { return rutinas; }
     public TipoLenguaje lenguajeActual() { return lenguajeActual; }
     public boolean enBloquePrincipal() { return enBloquePrincipal; }
-    public int tamanoMarcoActual() { return tamanoMarcoActual; }
+    public int tamañoMarcoActual() { return tamañoMarcoActual; }
     public EntradaTipo claseActual() { return claseActual; }
     public Simbolo invocableActual() { return invocableActual; }
     public String etiquetaFinActual() { return etiquetaFinActual; }

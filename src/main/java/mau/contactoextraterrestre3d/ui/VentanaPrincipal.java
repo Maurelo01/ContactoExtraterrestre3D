@@ -38,6 +38,7 @@ import mau.contactoextraterrestre3d.ui.modelo.ResultadoCompilacionIde;
 import mau.contactoextraterrestre3d.ui.panel.PanelExploradorProyecto;
 import mau.contactoextraterrestre3d.ui.panel.EncabezadoPestaña;
 import mau.contactoextraterrestre3d.ui.panel.NumeroLineaEditor;
+import mau.contactoextraterrestre3d.ui.panel.PanelSalidaC3D;
 
 public class VentanaPrincipal extends javax.swing.JFrame
 {
@@ -50,17 +51,20 @@ public class VentanaPrincipal extends javax.swing.JFrame
     private String nombreProyectoActual = "Sin proyecto";
 
     private final PanelExploradorProyecto panelExplorador = new PanelExploradorProyecto(this::abrirOEnfocarArchivo);
+    private final PanelSalidaC3D panelSalidaC3D;
     private final JTabbedPane pestañasCodigo = new JTabbedPane();
     private final ModeloTablaTabular modeloSimbolos = new ModeloTablaTabular("TABLA DE SIMBOLOS", List.of("ID", "Nombre", "Categoria", "Tipo"));
     private final ModeloTablaTabular modeloTipos = new ModeloTablaTabular("TABLA DE TIPOS", List.of("ID", "Nombre", "Categoria"));
     private final ModeloTablaTabular modeloAnotaciones = new ModeloTablaTabular("REGISTRO SEMÁNTICO", List.of("Archivo", "Linea", "Col", "Nodo", "Detalle", "Tipo Inferido", "Simbolo", "Conversion"));
     private final ModeloTablaTabular modeloErrores = new ModeloTablaTabular("ERRORES", List.of("Tipo", "Archivo", "Linea", "Col", "Mensaje"));
+    private final ModeloTablaTabular modeloCuadruplas = new ModeloTablaTabular("CUADRUPLAS C3D", List.of("#", "Operador", "Arg 1", "Arg 2", "Resultado", "Comentario"));
+    private final JTable tablaCuadruplas = new JTable(modeloCuadruplas);
     private final JTable tablaSimbolos = new JTable(modeloSimbolos);
     private final JTable tablaTipos = new JTable(modeloTipos);
     private final JTable tablaAnotaciones = new JTable(modeloAnotaciones);
     private final JTable tablaErrores = new JTable(modeloErrores);
     private final JTextArea areaSalida = new JTextArea();
-    
+
     private final JLabel lblPosicion = new JLabel("Linea: - | Col: -");
     private final JButton btnAnalizar = new JButton("Analizar");
     private final JLabel lblEstado = new JLabel("Listo");
@@ -74,7 +78,8 @@ public class VentanaPrincipal extends javax.swing.JFrame
     {
         super("ContactoExtraterrestre3D");
         this.controlador = controlador;
-
+        this.panelSalidaC3D = new PanelSalidaC3D(controlador::ejecutarCodigoC, controlador::guardarArchivo);
+        
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1050, 720);
         setLocationRelativeTo(null);
@@ -85,7 +90,7 @@ public class VentanaPrincipal extends javax.swing.JFrame
         add(crearBarraSuperior(), BorderLayout.NORTH);
         add(crearCentro(), BorderLayout.CENTER);
         add(crearBarraEstado(), BorderLayout.SOUTH);
-
+        
         cargarPrueba();
     }
 
@@ -140,9 +145,11 @@ public class VentanaPrincipal extends javax.swing.JFrame
         JTabbedPane pestañasResultados = new JTabbedPane();
         pestañasResultados.addTab("Tabla de Simbolos", new JScrollPane(tablaSimbolos));
         pestañasResultados.addTab("Tabla de Tipos", new JScrollPane(tablaTipos));
-        pestañasResultados.addTab("Registro Semántico", new JScrollPane(tablaAnotaciones));
+        pestañasResultados.addTab("Registro Semantico", new JScrollPane(tablaAnotaciones));
+        pestañasResultados.addTab("Cuartetas C3D", new JScrollPane(tablaCuadruplas));
+        pestañasResultados.addTab("Codigo C3D (C)", panelSalidaC3D);
         pestañasResultados.addTab("Errores", new JScrollPane(tablaErrores));
-        pestañasResultados.addTab("Consola", new JScrollPane(areaSalida));
+        pestañasResultados.addTab("Resumen", new JScrollPane(areaSalida));
 
         JSplitPane splitDerecho = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pestañasCodigo, pestañasResultados);
         splitDerecho.setDividerLocation(360);
@@ -386,6 +393,8 @@ public class VentanaPrincipal extends javax.swing.JFrame
         modeloTipos.limpiar();
         modeloAnotaciones.limpiar();
         modeloErrores.limpiar();
+        modeloCuadruplas.limpiar();
+        panelSalidaC3D.limpiar();
         areaSalida.setText("");
         lblPosicion.setText("Linea: - | Col: -");
         lblEstado.setText("Limpio");
@@ -454,12 +463,14 @@ public class VentanaPrincipal extends javax.swing.JFrame
         modeloSimbolos.actualizar(resultado.tablaSimbolos());
         modeloTipos.actualizar(resultado.tablaTipos());
         modeloAnotaciones.actualizar(resultado.tablaAnotaciones());
+        modeloCuadruplas.actualizar(resultado.tablaCuadruplas());
+        panelSalidaC3D.mostrarResultado(resultado.programaC3D(), resultado.codigoC(), resultado.tieneErrores());
         modeloErrores.actualizar(resultado.tablaErrores());
         areaSalida.setText(resultado.resumenConsola());
         areaSalida.setCaretPosition(0);
-
-        if (resultado.tieneErrores()) lblEstado.setText("Completado con " + resultado.errores().size() + " error(es)");
-        else lblEstado.setText("OK (" + resultado.tablaSimbolos().totalFilas() + " simbolos)");
+        
+            if (resultado.tieneErrores()) lblEstado.setText("Completado con " + resultado.errores().size() + " error(es)");
+        else lblEstado.setText("OK (" + resultado.tablaSimbolos().totalFilas() + " simbolos | " + resultado.tablaCuadruplas().totalFilas() + " cuartetas)");
     }
 
     private void cargarPrueba()
