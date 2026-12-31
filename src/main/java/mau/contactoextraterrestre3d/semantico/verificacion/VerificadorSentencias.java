@@ -47,6 +47,16 @@ public final class VerificadorSentencias implements VisitanteSentencia<Void>
         Objects.requireNonNull(unidades, "La lista de unidades es obligatoria");
         for (UnidadCompilacion unidad : unidades)
         {
+            for (Declaracion decl : unidad.declaraciones())
+            {
+                if (decl instanceof DeclaracionEstructura est)
+                {
+                    registrarDimensionesCamposEstructura(est);
+                }
+            }
+        }
+        for (UnidadCompilacion unidad : unidades)
+        {
             verificarUnidad(unidad);
         }
     }
@@ -244,6 +254,7 @@ public final class VerificadorSentencias implements VisitanteSentencia<Void>
 
     private void verificarEstructuraLocal(DeclaracionEstructura est)
     {
+        registrarDimensionesCamposEstructura(est);
         for (DeclaracionVariable campo : est.campos())
         {
             if (!campo.tipo().esPrimitivo() && !esEstructuraLocalEnAmbitoActual(campo.tipo().nombreUsuario()))
@@ -269,6 +280,9 @@ public final class VerificadorSentencias implements VisitanteSentencia<Void>
         if (simOpt.isEmpty()) return;
 
         Simbolo simVar = simOpt.get();
+        
+        if (var.tieneDimensionesExplicitas()) verifExpr.registrarDimensionesArreglo(simVar, extraerLimitesDimensiones(var.dimensiones()));
+        
         EntradaTipo tipoVar = simVar.tipo();
         ConversionAplicada conversion = null;
 
@@ -669,10 +683,25 @@ public final class VerificadorSentencias implements VisitanteSentencia<Void>
 
     private void verificarListaSentencias(List<Sentencia> sentencias, boolean esCuerpoConstructor)
     {
+        boolean flujoInterrumpido = false;
+        boolean inalcanzableReportado = false;
+
         for (int i = 0; i < sentencias.size(); i++)
         {
+            Sentencia actual = sentencias.get(i);
+            if (flujoInterrumpido && !(actual instanceof SentenciaVacia) && !inalcanzableReportado)
+            {
+                ctx.reportarError("Codigo inalcanzable despues de una sentencia de retorno o salto", actual.posicion());
+                inalcanzableReportado = true;
+            }
+
             this.enPrimeraSentenciaConstructor = esCuerpoConstructor && (i == 0);
-            sentencias.get(i).aceptar(this);
+            actual.aceptar(this);
+
+            if (!flujoInterrumpido && interrumpeFlujoSecuencial(actual))
+            {
+                flujoInterrumpido = true;
+            }
         }
         this.enPrimeraSentenciaConstructor = false;
     }
@@ -896,4 +925,45 @@ public final class VerificadorSentencias implements VisitanteSentencia<Void>
     }
     
     private record ConstanteCaso(TipoLiteral tipo, Object valor) {}
+
+    private boolean interrumpeFlujoSecuencial(Sentencia sentencia)
+    {
+        if (sentencia instanceof SentenciaRetornar) return true;
+        if (sentencia instanceof SentenciaRomper) return profundidadCiclo > 0 || profundidadSwitch > 0;
+        if (sentencia instanceof SentenciaContinuar) return profundidadCiclo > 0;
+        if (sentencia instanceof Bloque bloque)
+        {
+            for (Sentencia s : bloque.sentencias())
+            {
+                if (interrumpeFlujoSecuencial(s)) return true;
+            }
+            return false;
+        }
+        if (sentencia instanceof SentenciaSi si)
+        {
+            return si.tieneRamaFalsa() && interrumpeFlujoSecuencial(si.ramaVerdadera()) && interrumpeFlujoSecuencial(si.ramaFalsa());
+        }
+        return false;
+    }
+
+    private void registrarDimensionesCamposEstructura(DeclaracionEstructura est)
+    {
+        Optional<Ambito> ambOpt = ctx.tablas().ambitoDeNodo(est);
+        if (ambOpt.isEmpty()) return;
+        Ambito ambitoEst = ambOpt.get();
+
+        for (DeclaracionVariable campo : est.campos())
+        {
+            if (!campo.tieneDimensionesExplicitas()) continue;
+            List<Integer> limites = extraerLimitesDimensiones(campo.dimensiones());
+            for (Simbolo s : ambitoEst.simbolosLocales())
+            {
+                if (s.categoria() == CategoriaSimbolo.CAMPO && s.nombre().equals(campo.nombre()))
+                {
+                    verifExpr.registrarDimensionesArreglo(s, limites);
+                    break;
+                }
+            }
+        }
+    }
 }

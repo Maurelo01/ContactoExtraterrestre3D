@@ -99,7 +99,7 @@ public final class IndentacionY
         do
         {
             token = lexer.nextToken();
-            tokens.add(token);
+            if (token.getChannel() == Token.DEFAULT_CHANNEL || token.getType() == Token.EOF) tokens.add(token);
         } while (token.getType() != Token.EOF);
         return tokens;
     }

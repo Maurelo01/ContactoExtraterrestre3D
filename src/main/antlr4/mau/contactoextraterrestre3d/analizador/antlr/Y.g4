@@ -204,6 +204,6 @@ tokens {
 
     // SALTOS DE LINEA, COMENTARIOS Y ESPACIOS
         NUEVA_LINEA: ('\r'? '\n' | '\r') [ \t]*;
-        COMENTARIO_LINEA: '//' ~[\r\n]* -> skip;
-        COMENTARIO_BLOQUE: '/*' .*? '*/' -> skip;
+        COMENTARIO_LINEA: '//' ~[\r\n]* -> channel(HIDDEN);
+        COMENTARIO_BLOQUE: '/*' .*? '*/' -> channel(HIDDEN);
         ESPACIOS: [ \t]+ -> skip;

@@ -26,7 +26,6 @@
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/analizador/constructor/zetariano/PruebaAstZetariano.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ast/Importacion.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ast/NodoAst.java
-/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ast/PruebaAst.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ast/UnidadCompilacion.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ast/declaracion/Declaracion.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ast/declaracion/DeclaracionClase.java
@@ -85,7 +84,6 @@
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/base/ArchivoFuente.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/base/ErrorCompilacion.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/base/PosicionCodigo.java
-/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/base/PruebaBase.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/base/TipoError.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/base/TipoLenguaje.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/base/VerificadorPrueba.java
@@ -105,6 +103,7 @@
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/intermedio/ResultadoEjecucionC.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/intermedio/RutinasNativasC3D.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/intermedio/ServicioEjecucionC.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/intermedio/SesionEjecucionC.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/intermedio/TablaRetornos.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/intermedio/UbicacionMemoria.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/AdaptadorTablasVista.java
@@ -173,6 +172,12 @@
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/panel/NumeroLineaEditor.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/panel/PanelExploradorProyecto.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/panel/PanelSalidaC3D.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/panel/PanelTablaResultados.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/resaltado/AnalizadorTokensResaltado.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/resaltado/ColoresSintaxis.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/resaltado/GrupoSintaxis.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/resaltado/RangoResaltado.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/resaltado/ResaltadorSintaxis.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/target/generated-sources/antlr4/mau/contactoextraterrestre3d/analizador/antlr/PigLatinBaseVisitor.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/target/generated-sources/antlr4/mau/contactoextraterrestre3d/analizador/antlr/PigLatinLexer.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/target/generated-sources/antlr4/mau/contactoextraterrestre3d/analizador/antlr/PigLatinParser.java

@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
- */
 package mau.contactoextraterrestre3d.ui.panel;
 
 import java.awt.Color;
@@ -11,16 +7,17 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Insets;
 import java.awt.Rectangle;
+import java.awt.geom.Rectangle2D;
 import java.util.Objects;
 import javax.swing.BorderFactory;
-import javax.swing.JPanel;
-import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.event.CaretEvent;
 import javax.swing.event.CaretListener;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.text.BadLocationException;
+import javax.swing.text.Element;
+import javax.swing.text.JTextComponent;
 
 public class NumeroLineaEditor extends javax.swing.JPanel implements DocumentListener, CaretListener
 {
@@ -31,11 +28,11 @@ public class NumeroLineaEditor extends javax.swing.JPanel implements DocumentLis
     private static final Color TEXTO_NORMAL = new Color(129, 161, 193);
     private static final Color TEXTO_ACTIVO = new Color(46, 52, 64);
 
-    private final JTextArea editor;
+    private final JTextComponent editor;
     private int digitosActuales;
     private int lineaActiva = 1;
 
-    public NumeroLineaEditor(JTextArea editor)
+    public NumeroLineaEditor(JTextComponent editor)
     {
         this.editor = Objects.requireNonNull(editor, "El editor es obligatorio");
         setFont(editor.getFont());
@@ -77,10 +74,7 @@ public class NumeroLineaEditor extends javax.swing.JPanel implements DocumentLis
     }
 
     @Override
-    public void changedUpdate(DocumentEvent e)
-    {
-        programarActualizacion();
-    }
+    public void changedUpdate(DocumentEvent e) {}
 
     @Override
     public void caretUpdate(CaretEvent e)
@@ -92,7 +86,7 @@ public class NumeroLineaEditor extends javax.swing.JPanel implements DocumentLis
             repaint();
         }
     }
-    
+
     @Override
     protected void paintComponent(Graphics g)
     {
@@ -106,7 +100,8 @@ public class NumeroLineaEditor extends javax.swing.JPanel implements DocumentLis
         Insets insetsEditor = editor.getInsets();
 
         Rectangle clip = g.getClipBounds();
-        int totalLineas = Math.max(1, editor.getLineCount());
+        Element raiz = editor.getDocument().getDefaultRootElement();
+        int totalLineas = Math.max(1, raiz.getElementCount());
         int primeraLinea = Math.max(1, ((clip.y - insetsEditor.top) / alturaLinea) + 1);
         int ultimaLinea = Math.min(totalLineas, ((clip.y + clip.height - insetsEditor.top) / alturaLinea) + 2);
 
@@ -120,19 +115,36 @@ public class NumeroLineaEditor extends javax.swing.JPanel implements DocumentLis
             g.setColor(esActiva ? TEXTO_ACTIVO : TEXTO_NORMAL);
 
             int x = anchoDisponible - g.getFontMetrics().stringWidth(texto);
-            int y = insetsEditor.top + ((linea - 1) * alturaLinea) + ascenso;
+            int y = calcularBaselineLinea(raiz, linea, insetsEditor.top, alturaLinea, ascenso);
             g.drawString(texto, x, y);
         }
     }
 
+    private int calcularBaselineLinea(Element raiz, int linea, int margenTop, int alturaLinea, int ascenso)
+    {
+        try
+        {
+            Element elem = raiz.getElement(linea - 1);
+            if (elem != null)
+            {
+                Rectangle2D rect = editor.modelToView2D(elem.getStartOffset());
+                if (rect != null) return (int) Math.round(rect.getY()) + ascenso;
+            }
+        }
+        catch (BadLocationException ignored)
+        {
+        }
+        return margenTop + ((linea - 1) * alturaLinea) + ascenso;
+    }
+
     private void programarActualizacion()
     {
-        SwingUtilities.invokeLater(() -> {actualizarAncho(); repaint();});
+        SwingUtilities.invokeLater(() -> { actualizarAncho(); repaint(); });
     }
 
     private void actualizarAncho()
     {
-        int totalLineas = Math.max(1, editor.getLineCount());
+        int totalLineas = Math.max(1, editor.getDocument().getDefaultRootElement().getElementCount());
         int digitos = Math.max(DIGITOS_MINIMOS, String.valueOf(totalLineas).length());
         if (digitos == digitosActuales) return;
 
@@ -146,14 +158,8 @@ public class NumeroLineaEditor extends javax.swing.JPanel implements DocumentLis
 
     private int calcularLineaCursor()
     {
-        try
-        {
-            return editor.getLineOfOffset(editor.getCaretPosition()) + 1;
-        }
-        catch (BadLocationException ex)
-        {
-            return 1;
-        }
+        Element raiz = editor.getDocument().getDefaultRootElement();
+        return raiz.getElementIndex(editor.getCaretPosition()) + 1;
     }
     
     // Variables declaration - do not modify//GEN-BEGIN:variables

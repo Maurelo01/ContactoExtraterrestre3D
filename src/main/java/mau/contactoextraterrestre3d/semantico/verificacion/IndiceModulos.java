@@ -51,6 +51,7 @@ public final class IndiceModulos
 
         for (UnidadCompilacion unidad : unidades)
         {
+            validarCoincidenciaPaquete(unidad, alertador);
             ModuloCompilado modulo = indexarUnidad(unidad, tablas, global);
             listaModulos.add(modulo);
             porUnidad.put(unidad, modulo);
@@ -81,6 +82,18 @@ public final class IndiceModulos
     public List<ModuloCompilado> listarModulos()
     {
         return modulos;
+    }
+
+    private static void validarCoincidenciaPaquete(UnidadCompilacion unidad, AlertadorError alertador)
+    {
+        if (unidad.lenguaje() != TipoLenguaje.ZETARIANO || !unidad.tienePaquete()) return;
+        String declarado = unidad.paquete().trim();
+        String carpeta = inferirPaqueteDesdeRuta(unidad.posicion().rutaArchivo());
+        if (!coincidePaqueteConRuta(declarado, carpeta))
+        {
+            String rutaMostrada = carpeta.isEmpty() ? "(raiz)" : carpeta;
+            alertador.reportar(TipoError.SEMANTICO, "El paquete declarado '" + declarado + "' no coincide con la ubicacion del archivo '" + rutaMostrada + "'", unidad.posicion());
+        }
     }
 
     private static ModuloCompilado indexarUnidad(UnidadCompilacion unidad, ResultadoTablaSimbolos tablas, Ambito global)
@@ -134,12 +147,14 @@ public final class IndiceModulos
         Map<String, Simbolo> funcionesVisibles = new HashMap<>();
         Map<String, String> origenTipo = new HashMap<>();
         Map<String, String> origenFuncion = new HashMap<>();
+        Set<String> tiposPrioritarios = new HashSet<>();
 
         for (Map.Entry<String, EntradaTipo> e : moduloActual.tiposExportados().entrySet())
         {
             tiposVisibles.put(e.getKey(), e.getValue());
             simTiposVisibles.put(e.getKey(), moduloActual.simbolosTipoExportados().get(e.getKey()));
             origenTipo.put(e.getKey(), moduloActual.claveRuta());
+            tiposPrioritarios.add(e.getKey());
         }
         for (Map.Entry<String, Simbolo> e : moduloActual.funcionesExportadas().entrySet())
         {
@@ -162,12 +177,14 @@ public final class IndiceModulos
                         tiposVisibles.put(e.getKey(), e.getValue());
                         simTiposVisibles.put(e.getKey(), otro.simbolosTipoExportados().get(e.getKey()));
                         origenTipo.put(e.getKey(), otro.claveRuta());
+                        tiposPrioritarios.add(e.getKey());
                     }
                 }
             }
         }
 
-        Set<UnidadCompilacion> modulosYaImportados = Collections.newSetFromMap(new IdentityHashMap<>());
+        List<Importacion> explicitas = new ArrayList<>();
+        List<Importacion> comodines = new ArrayList<>();
         for (Importacion imp : unidad.importaciones())
         {
             if (unidad.lenguaje() == TipoLenguaje.Y)
@@ -175,48 +192,17 @@ public final class IndiceModulos
                 alertador.reportar(TipoError.SEMANTICO, "El lenguaje Y? no soporta importaciones: " + imp.rutaCompleta(), imp.posicion());
                 continue;
             }
-            if (imp.esComodin())
-            {
-                alertador.reportar(TipoError.SEMANTICO, "Las importaciones con comodin ('*') no estan soportadas: " + imp.rutaCompleta(), imp.posicion());
-                continue;
-            }
+            if (imp.esComodin()) comodines.add(imp);
+            else explicitas.add(imp);
+        }
 
-            List<String> segmentos = imp.segmentos();
-            if (segmentos.size() < 2)
-            {
-                alertador.reportar(TipoError.SEMANTICO, "La importacion '" + imp.rutaCompleta() + "' debe incluir la extension del archivo (.z o .y)", imp.posicion());
-                continue;
-            }
+        Set<UnidadCompilacion> modulosYaImportados = Collections.newSetFromMap(new IdentityHashMap<>());
 
-            String ext = segmentos.get(segmentos.size() - 1).toLowerCase();
-            if (ext.equals("pig"))
-            {
-                alertador.reportar(TipoError.SEMANTICO, "No se puede importar un archivo principal PigLatin (.pig): " + imp.rutaCompleta(), imp.posicion());
-                continue;
-            }
-            if (!ext.equals("z") && !ext.equals("y"))
-            {
-                alertador.reportar(TipoError.SEMANTICO, "La importacion '" + imp.rutaCompleta() + "' debe incluir la extension del archivo (.z o .y)", imp.posicion());
-                continue;
-            }
-
-            List<ModuloCompilado> coincidencias = buscarModulosPorImport(segmentos, todosModulos);
-            if (coincidencias.isEmpty())
-            {
-                alertador.reportar(TipoError.SEMANTICO, "El archivo importado no existe: " + imp.rutaCompleta(), imp.posicion());
-                continue;
-            }
-            if (coincidencias.size() > 1)
-            {
-                alertador.reportar(TipoError.SEMANTICO, "Importacion ambigua '" + imp.rutaCompleta() + "': coincide con multiples archivos del proyecto", imp.posicion());
-                continue;
-            }
-
-            ModuloCompilado destino = coincidencias.get(0);
-            if (destino.unidad() == unidad || !modulosYaImportados.add(destino.unidad()))
-            {
-                continue;
-            }
+        for (Importacion imp : explicitas)
+        {
+            ModuloCompilado destino = resolverImportExplicito(imp, todosModulos, alertador);
+            if (destino == null) continue;
+            if (destino.unidad() == unidad || !modulosYaImportados.add(destino.unidad())) continue;
 
             for (Map.Entry<String, EntradaTipo> e : destino.tiposExportados().entrySet())
             {
@@ -231,6 +217,7 @@ public final class IndiceModulos
                 tiposVisibles.put(nombreTipo, tipoNuevo);
                 simTiposVisibles.put(nombreTipo, destino.simbolosTipoExportados().get(nombreTipo));
                 origenTipo.put(nombreTipo, destino.claveRuta());
+                tiposPrioritarios.add(nombreTipo);
             }
 
             for (Map.Entry<String, Simbolo> e : destino.funcionesExportadas().entrySet())
@@ -240,7 +227,7 @@ public final class IndiceModulos
                 Simbolo existente = funcionesVisibles.get(nombreFn);
                 if (existente != null && existente.id() != fnNueva.id())
                 {
-                    alertador.reportar( TipoError.SEMANTICO, "Colision de nombres al importar '" + imp.rutaCompleta() + "': la funcion '" + nombreFn + "' ya fue importada desde '" + origenFuncion.get(nombreFn) + "'", imp.posicion());
+                    alertador.reportar(TipoError.SEMANTICO, "Colision de nombres al importar '" + imp.rutaCompleta() + "': la funcion '" + nombreFn + "' ya fue importada desde '" + origenFuncion.get(nombreFn) + "'", imp.posicion());
                     continue;
                 }
                 funcionesVisibles.put(nombreFn, fnNueva);
@@ -248,7 +235,127 @@ public final class IndiceModulos
             }
         }
 
+        Set<String> tiposAmbiguosComodin = new HashSet<>();
+        for (Importacion imp : comodines)
+        {
+            String paqueteDestino = String.join(".", imp.segmentos());
+            List<ModuloCompilado> delPaquete = buscarClasesDePaquete(paqueteDestino, todosModulos);
+            if (delPaquete.isEmpty())
+            {
+                alertador.reportar(TipoError.SEMANTICO, "El paquete importado no existe o no contiene clases (.z): " + imp.rutaCompleta(), imp.posicion());
+                continue;
+            }
+
+            for (ModuloCompilado destino : delPaquete)
+            {
+                if (destino.unidad() == unidad) continue;
+
+                for (Map.Entry<String, EntradaTipo> e : destino.tiposExportados().entrySet())
+                {
+                    String nombreTipo = e.getKey();
+                    EntradaTipo tipoNuevo = e.getValue();
+
+                    if (tiposPrioritarios.contains(nombreTipo)) continue;
+
+                    if (tiposAmbiguosComodin.contains(nombreTipo)) continue;
+
+                    EntradaTipo existente = tiposVisibles.get(nombreTipo);
+                    if (existente != null && existente.id() != tipoNuevo.id())
+                    {
+                        tiposVisibles.remove(nombreTipo);
+                        simTiposVisibles.remove(nombreTipo);
+                        tiposAmbiguosComodin.add(nombreTipo);
+                        alertador.reportar(
+                                TipoError.SEMANTICO,
+                                "Importacion ambigua con comodin '" + imp.rutaCompleta() + "': el tipo '" + nombreTipo + "' existe tanto en '" + origenTipo.get(nombreTipo) + "' como en '" + destino.claveRuta() + "'. Use una importacion explicita.",
+                                imp.posicion()
+                        );
+                        continue;
+                    }
+
+                    tiposVisibles.put(nombreTipo, tipoNuevo);
+                    simTiposVisibles.put(nombreTipo, destino.simbolosTipoExportados().get(nombreTipo));
+                    origenTipo.put(nombreTipo, destino.claveRuta());
+                }
+            }
+        }
+
         return new VisibilidadUnidad(unidad, moduloActual.paquete(), tiposVisibles, simTiposVisibles, funcionesVisibles);
+    }
+
+    private static ModuloCompilado resolverImportExplicito(Importacion imp, List<ModuloCompilado> todosModulos, AlertadorError alertador)
+    {
+        List<String> segmentos = imp.segmentos();
+        if (segmentos.isEmpty())
+        {
+            alertador.reportar(TipoError.SEMANTICO, "Importacion invalida: " + imp.rutaCompleta(), imp.posicion());
+            return null;
+        }
+
+        String ultimo = segmentos.get(segmentos.size() - 1).toLowerCase();
+        if (ultimo.equals("pig"))
+        {
+            alertador.reportar(TipoError.SEMANTICO, "No se puede importar un archivo principal PigLatin (.pig): " + imp.rutaCompleta(), imp.posicion());
+            return null;
+        }
+
+        if (ultimo.equals("z") || ultimo.equals("y"))
+        {
+            if (segmentos.size() < 2)
+            {
+                alertador.reportar(TipoError.SEMANTICO, "Importacion incompleta: " + imp.rutaCompleta(), imp.posicion());
+                return null;
+            }
+            List<ModuloCompilado> coincidencias = buscarModulosPorImport(segmentos, todosModulos);
+            return validarUnicaCoincidencia(imp, coincidencias, alertador);
+        }
+
+        List<String> segsConZ = new ArrayList<>(segmentos.size() + 1);
+        segsConZ.addAll(segmentos);
+        segsConZ.add("z");
+        List<ModuloCompilado> coincidenciasZ = buscarModulosPorImport(segsConZ, todosModulos);
+        if (!coincidenciasZ.isEmpty())
+        {
+            return validarUnicaCoincidencia(imp, coincidenciasZ, alertador);
+        }
+
+        List<String> segsConY = new ArrayList<>(segmentos.size() + 1);
+        segsConY.addAll(segmentos);
+        segsConY.add("y");
+        if (!buscarModulosPorImport(segsConY, todosModulos).isEmpty())
+        {
+            alertador.reportar(TipoError.SEMANTICO, "La importacion de archivos Y? debe incluir la extension '.y': " + imp.rutaCompleta(), imp.posicion());
+            return null;
+        }
+
+        alertador.reportar(TipoError.SEMANTICO, "El archivo importado no existe: " + imp.rutaCompleta(), imp.posicion());
+        return null;
+    }
+
+    private static ModuloCompilado validarUnicaCoincidencia(Importacion imp, List<ModuloCompilado> coincidencias, AlertadorError alertador)
+    {
+        if (coincidencias.isEmpty())
+        {
+            alertador.reportar(TipoError.SEMANTICO, "El archivo importado no existe: " + imp.rutaCompleta(), imp.posicion());
+            return null;
+        }
+        if (coincidencias.size() > 1)
+        {
+            alertador.reportar(TipoError.SEMANTICO, "Importacion ambigua '" + imp.rutaCompleta() + "': coincide con multiples archivos del proyecto", imp.posicion());
+            return null;
+        }
+        return coincidencias.get(0);
+    }
+
+    private static List<ModuloCompilado> buscarClasesDePaquete(String paqueteDestino, List<ModuloCompilado> modulos)
+    {
+        List<ModuloCompilado> resultado = new ArrayList<>();
+        for (ModuloCompilado m : modulos)
+        {
+            if (m.unidad().lenguaje() != TipoLenguaje.ZETARIANO) continue;
+            if (paqueteDestino.equals(m.paquete())) resultado.add(m);
+        }
+        return resultado;
     }
 
     private static List<ModuloCompilado> buscarModulosPorImport(List<String> segsImport, List<ModuloCompilado> modulos)
@@ -342,8 +449,18 @@ public final class IndiceModulos
 
     private static String inferirPaquete(UnidadCompilacion unidad)
     {
-        if (unidad.tienePaquete()) return unidad.paquete().trim();
-        String archivo = unidad.posicion().rutaArchivo();
+        String carpeta = inferirPaqueteDesdeRuta(unidad.posicion().rutaArchivo());
+        if (unidad.tienePaquete())
+        {
+            String declarado = unidad.paquete().trim();
+            if (coincidePaqueteConRuta(declarado, carpeta)) return declarado;
+            return carpeta;
+        }
+        return carpeta;
+    }
+
+    private static String inferirPaqueteDesdeRuta(String archivo)
+    {
         if (archivo == null || archivo.isBlank()) return "";
         String normalizado = archivo.replace('\\', '/');
         int ultimaBarra = normalizado.lastIndexOf('/');
@@ -358,5 +475,10 @@ public final class IndiceModulos
             sb.append(seg);
         }
         return sb.toString();
+    }
+    
+    private static boolean coincidePaqueteConRuta(String declarado, String carpeta)
+    {
+        return declarado.equals(carpeta) || (!declarado.isEmpty() && carpeta.endsWith("." + declarado));
     }
 }

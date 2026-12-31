@@ -1,0 +1,19 @@
+package mau.contactoextraterrestre3d.ui.resaltado;
+
+public enum GrupoSintaxis
+{
+    COMENTARIO,
+    PALABRA_RESERVADA,
+    TIPO_PRIMITIVO,
+    TIPO_USUARIO,
+    LITERAL_BOOLEANO_NULO,
+    NUMERO,
+    CADENA_CARACTER,
+    OPERADOR,
+    SIMBOLO_DELIMITADOR,
+    FUNCION,
+    IDENTIFICADOR,
+    SECCION_DIRECTIVA,
+    ANOTACION,
+    ERROR_LEXICO
+}
