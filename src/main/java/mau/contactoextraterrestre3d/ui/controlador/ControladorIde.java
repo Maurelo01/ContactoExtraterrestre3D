@@ -21,6 +21,7 @@ import mau.contactoextraterrestre3d.intermedio.GeneradorC3D;
 import mau.contactoextraterrestre3d.intermedio.ProgramaC3D;
 import mau.contactoextraterrestre3d.intermedio.ResultadoEjecucionC;
 import mau.contactoextraterrestre3d.intermedio.ServicioEjecucionC;
+import mau.contactoextraterrestre3d.intermedio.SesionEjecucionC;
 import mau.contactoextraterrestre3d.semantico.tabla.AdaptadorTablasVista;
 import mau.contactoextraterrestre3d.semantico.tabla.FormateadorTablas;
 import mau.contactoextraterrestre3d.semantico.tabla.FormateadorTablasConsola;
@@ -101,6 +102,11 @@ public final class ControladorIde
     public ResultadoEjecucionC ejecutarCodigoC(String codigoC, String entradaEstandar)
     {
         return servicioEjecucionC.compilarYEjecutar(codigoC, entradaEstandar);
+    }
+    
+    public SesionEjecucionC iniciarEjecucionInteractivaC(String codigoC, String entradaInicial, SesionEjecucionC.Escuchador escuchador)
+    {
+        return servicioEjecucionC.iniciarEjecucionInteractiva(codigoC, entradaInicial, escuchador);
     }
 
     public Optional<TipoLenguaje> detectarLenguaje(Path ruta)
@@ -275,7 +281,7 @@ public final class ControladorIde
         {
             String texto = String.valueOf(err);
             Matcher matcher = PATRON_ERROR.matcher(texto);
-            if (matcher.matches()) filas.add(List.of(matcher.group(1), matcher.group(2), matcher.group(3), matcher.group(4), matcher.group(5)));
+            if (matcher.matches()) filas.add(List.of(matcher.group(1), matcher.group(2).replace('\\', '/'), matcher.group(3), matcher.group(4), matcher.group(5)));
             else filas.add(List.of("ERROR", "—", "—", "—", texto));
         }
         return new TablaTabular("ERRORES", columnas, filas);

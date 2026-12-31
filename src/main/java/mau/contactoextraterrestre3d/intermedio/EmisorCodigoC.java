@@ -16,6 +16,7 @@ public final class EmisorCodigoC implements EmisorCodigo
         emitirEncabezado(sb, programa);
 
         sb.append("int main()\n{\n");
+        sb.append("        setvbuf(stdout, NULL, _IONBF, 0);\n");
         for (Cuartetas c : programa.cuadruplas())
         {
             emitirInstruccion(sb, c);

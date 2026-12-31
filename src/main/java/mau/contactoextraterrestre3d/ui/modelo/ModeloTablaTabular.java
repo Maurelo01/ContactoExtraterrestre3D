@@ -8,6 +8,7 @@ import mau.contactoextraterrestre3d.semantico.tabla.TablaTabular;
 public final class ModeloTablaTabular extends AbstractTableModel
 {
     private TablaTabular datos;
+
     public ModeloTablaTabular(String titulo, List<String> columnas)
     {
         this.datos = new TablaTabular(titulo, columnas, List.of());
@@ -15,14 +16,22 @@ public final class ModeloTablaTabular extends AbstractTableModel
 
     public void actualizar(TablaTabular nuevaTabla)
     {
-        this.datos = Objects.requireNonNull(nuevaTabla, "La tabla tabular es obligatoria");
-        fireTableStructureChanged();
+        Objects.requireNonNull(nuevaTabla, "La tabla tabular es obligatoria");
+        boolean mismasColumnas = this.datos.columnas().equals(nuevaTabla.columnas());
+        this.datos = nuevaTabla;
+        if (mismasColumnas) fireTableDataChanged();
+        else fireTableStructureChanged();
     }
 
     public void limpiar()
     {
         this.datos = new TablaTabular(datos.titulo(), datos.columnas(), List.of());
         fireTableDataChanged();
+    }
+
+    public int indiceColumna(String nombreColumna)
+    {
+        return datos.columnas().indexOf(nombreColumna);
     }
 
     @Override

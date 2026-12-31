@@ -13,8 +13,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Objects;
-import java.util.concurrent.ExecutionException;
-import java.util.function.BiFunction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
@@ -24,30 +22,36 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
-import javax.swing.SwingWorker;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import mau.contactoextraterrestre3d.intermedio.ProgramaC3D;
 import mau.contactoextraterrestre3d.intermedio.ResultadoEjecucionC;
+import mau.contactoextraterrestre3d.intermedio.SesionEjecucionC;
 
 public class PanelSalidaC3D extends javax.swing.JPanel
 {
-
     private static final Font FUENTE_MONO = new Font(Font.MONOSPACED, Font.PLAIN, 13);
 
-    private final BiFunction<String, String, ResultadoEjecucionC> ejecutor;
+    private final EjecutorInteractivo ejecutor;
     private final ExportadorArchivo exportador;
 
     private final JTextArea areaCodigoC = new JTextArea();
     private final JTextArea areaEntrada = new JTextArea();
     private final JTextArea areaConsola = new JTextArea();
+    private final JTextField campoEntradaInteractiva = new JTextField();
+    private final JButton btnEnviar = new JButton("Enviar");
     private final JButton btnEjecutar = new JButton("Compilar y Ejecutar (gcc)");
+    private final JButton btnDetener = new JButton("Detener");
     private final JButton btnExportar = new JButton("Exportar .c");
     private final JButton btnCopiar = new JButton("Copiar C3D");
     private final JLabel lblInfo = new JLabel("Sin codigo C3D generado");
 
     private String codigoActual = "";
+    private SesionEjecucionC sesionActual;
+    private boolean procesoEnEjecucion;
 
-    public PanelSalidaC3D(BiFunction<String, String, ResultadoEjecucionC> ejecutor, ExportadorArchivo exportador)
+    public PanelSalidaC3D(EjecutorInteractivo ejecutor, ExportadorArchivo exportador)
     {
         super(new BorderLayout(4, 4));
         this.ejecutor = Objects.requireNonNull(ejecutor, "El ejecutor de C3D es obligatorio");
@@ -65,10 +69,15 @@ public class PanelSalidaC3D extends javax.swing.JPanel
         areaCodigoC.setFont(FUENTE_MONO);
 
         areaEntrada.setFont(FUENTE_MONO);
-        areaEntrada.setToolTipText("Opcional: lineas de entrada estandar (stdin) para <<, leer() o readln()");
+        areaEntrada.setToolTipText("Opcional: lineas pre-cargadas para stdin; si se deja vacio, se ingresa abajo en tiempo real");
 
         areaConsola.setEditable(false);
         areaConsola.setFont(FUENTE_MONO);
+
+        campoEntradaInteractiva.setFont(FUENTE_MONO);
+        campoEntradaInteractiva.setToolTipText("Escribe un dato y presiona Enter para enviarlo al programa");
+        campoEntradaInteractiva.addActionListener(e -> enviarLineaInteractiva());
+        btnEnviar.addActionListener(e -> enviarLineaInteractiva());
     }
 
     private JPanel crearBarraHerramientas()
@@ -76,6 +85,7 @@ public class PanelSalidaC3D extends javax.swing.JPanel
         JPanel barra = new JPanel(new FlowLayout(FlowLayout.LEFT));
 
         btnEjecutar.addActionListener(e -> ejecutar());
+        btnDetener.addActionListener(e -> detenerEjecucion());
         btnExportar.addActionListener(e -> exportar());
         btnCopiar.addActionListener(e -> copiarAlPortapapeles());
 
@@ -83,6 +93,7 @@ public class PanelSalidaC3D extends javax.swing.JPanel
         btnLimpiarConsola.addActionListener(e -> areaConsola.setText(""));
 
         barra.add(btnEjecutar);
+        barra.add(btnDetener);
         barra.add(btnExportar);
         barra.add(btnCopiar);
         barra.add(btnLimpiarConsola);
@@ -96,16 +107,23 @@ public class PanelSalidaC3D extends javax.swing.JPanel
         scrollCodigo.setRowHeaderView(new NumeroLineaEditor(areaCodigoC));
 
         JPanel panelEntrada = new JPanel(new BorderLayout());
-        panelEntrada.setBorder(BorderFactory.createTitledBorder("Entrada"));
+        panelEntrada.setBorder(BorderFactory.createTitledBorder("Entrada pre-cargada"));
         panelEntrada.add(new JScrollPane(areaEntrada), BorderLayout.CENTER);
+
+        JPanel barraInteractiva = new JPanel(new BorderLayout(4, 0));
+        barraInteractiva.setBorder(BorderFactory.createEmptyBorder(4, 2, 2, 2));
+        barraInteractiva.add(new JLabel("stdin > "), BorderLayout.WEST);
+        barraInteractiva.add(campoEntradaInteractiva, BorderLayout.CENTER);
+        barraInteractiva.add(btnEnviar, BorderLayout.EAST);
 
         JPanel panelConsola = new JPanel(new BorderLayout());
         panelConsola.setBorder(BorderFactory.createTitledBorder("Salida de ejecucion"));
         panelConsola.add(new JScrollPane(areaConsola), BorderLayout.CENTER);
+        panelConsola.add(barraInteractiva, BorderLayout.SOUTH);
 
         JSplitPane splitDerecho = new JSplitPane(JSplitPane.VERTICAL_SPLIT, panelEntrada, panelConsola);
-        splitDerecho.setDividerLocation(110);
-        splitDerecho.setResizeWeight(0.3);
+        splitDerecho.setDividerLocation(95);
+        splitDerecho.setResizeWeight(0.22);
 
         JSplitPane splitPrincipal = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, scrollCodigo, splitDerecho);
         splitPrincipal.setDividerLocation(640);
@@ -115,6 +133,7 @@ public class PanelSalidaC3D extends javax.swing.JPanel
 
     public void mostrarResultado(ProgramaC3D programa, String codigoC, boolean huboErrores)
     {
+        detenerEjecucion();
         this.codigoActual = codigoC == null ? "" : codigoC;
         if (programa == null || this.codigoActual.isBlank())
         {
@@ -125,94 +144,151 @@ public class PanelSalidaC3D extends javax.swing.JPanel
         {
             areaCodigoC.setText(this.codigoActual);
             areaCodigoC.setCaretPosition(0);
-            lblInfo.setText("Cuartetas: " + programa.totalCuadruplas() + " | Temporales: " + programa.totalTemporales() );
+            lblInfo.setText("Cuartetas: " + programa.totalCuadruplas() + " | Temporales: " + programa.totalTemporales());
         }
         actualizarBotones();
     }
 
     public void limpiar()
     {
+        detenerEjecucion();
         this.codigoActual = "";
         areaCodigoC.setText("");
         areaEntrada.setText("");
         areaConsola.setText("");
+        campoEntradaInteractiva.setText("");
         lblInfo.setText("Sin codigo C3D generado");
         actualizarBotones();
     }
 
-    private void ejecutar()
+    public void detenerEjecucion()
     {
-        if (codigoActual.isBlank()) return;
-        String codigo = this.codigoActual;
-        String stdin = areaEntrada.getText();
-
-        btnEjecutar.setEnabled(false);
-        areaConsola.setText("Compilando y ejecutando con gcc\n");
-
-        new SwingWorker<ResultadoEjecucionC, Void>()
-        {
-            @Override
-            protected ResultadoEjecucionC doInBackground()
-            {
-                return ejecutor.apply(codigo, stdin);
-            }
-
-            @Override
-            protected void done()
-            {
-                actualizarBotones();
-                try
-                {
-                    mostrarResultadoEjecucion(get());
-                }
-                catch (InterruptedException ex)
-                {
-                    Thread.currentThread().interrupt();
-                    areaConsola.setText("Ejecucion cancelada.");
-                }
-                catch (ExecutionException ex)
-                {
-                    Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
-                    areaConsola.setText("Error interno al ejecutar: " + causa.getMessage());
-                }
-            }
-        }.execute();
+        SesionEjecucionC sesion = this.sesionActual;
+        if (sesion != null) sesion.detener();
     }
 
-    private void mostrarResultadoEjecucion(ResultadoEjecucionC res)
+    private void ejecutar()
     {
-        StringBuilder sb = new StringBuilder();
+        if (codigoActual.isBlank() || sesionActual != null) return;
+        String codigo = this.codigoActual;
+        String entradaInicial = areaEntrada.getText();
+
+        areaConsola.setText("Compilando con gcc...\n");
+        campoEntradaInteractiva.setText("");
+        procesoEnEjecucion = false;
+
+        final SesionEjecucionC[] refSesion = new SesionEjecucionC[1];
+        final boolean[] stderrIniciado = new boolean[1];
+
+        SesionEjecucionC nuevaSesion = ejecutor.iniciar(codigo, entradaInicial, new SesionEjecucionC.Escuchador()
+        {
+            @Override
+            public void alIniciarProceso()
+            {
+                SwingUtilities.invokeLater(() ->
+                {
+                    if (sesionActual != refSesion[0]) return;
+                    procesoEnEjecucion = true;
+                    areaConsola.setText("");
+                    actualizarBotones();
+                    if (entradaInicial.isEmpty()) campoEntradaInteractiva.requestFocusInWindow();
+                });
+            }
+
+            @Override
+            public void alRecibirSalida(String texto)
+            {
+                SwingUtilities.invokeLater(() ->
+                {
+                    if (sesionActual != refSesion[0]) return;
+                    agregarAConsola(texto);
+                });
+            }
+
+            @Override
+            public void alRecibirError(String texto)
+            {
+                SwingUtilities.invokeLater(() ->
+                {
+                    if (sesionActual != refSesion[0]) return;
+                    if (!stderrIniciado[0])
+                    {
+                        stderrIniciado[0] = true;
+                        agregarAConsola("\n[STDERR]\n");
+                    }
+                    agregarAConsola(texto);
+                });
+            }
+
+            @Override
+            public void alFinalizar(ResultadoEjecucionC res, boolean detenidaPorUsuario)
+            {
+                SwingUtilities.invokeLater(() ->
+                {
+                    if (sesionActual != refSesion[0]) return;
+                    sesionActual = null;
+                    procesoEnEjecucion = false;
+                    mostrarCierreEjecucion(res, detenidaPorUsuario);
+                    actualizarBotones();
+                });
+            }
+        });
+
+        refSesion[0] = nuevaSesion;
+        this.sesionActual = nuevaSesion;
+        actualizarBotones();
+    }
+
+    private void enviarLineaInteractiva()
+    {
+        SesionEjecucionC sesion = this.sesionActual;
+        if (sesion == null || !procesoEnEjecucion) return;
+
+        String linea = campoEntradaInteractiva.getText();
+        campoEntradaInteractiva.setText("");
+        agregarAConsola("> " + linea + "\n");
+        if (!sesion.enviarLinea(linea))
+        {
+            agregarAConsola("[No se pudo enviar la entrada: el proceso ya termino]\n");
+        }
+        campoEntradaInteractiva.requestFocusInWindow();
+    }
+
+    private void agregarAConsola(String texto)
+    {
+        areaConsola.append(texto);
+        areaConsola.setCaretPosition(areaConsola.getDocument().getLength());
+    }
+
+    private void mostrarCierreEjecucion(ResultadoEjecucionC res, boolean detenidaPorUsuario)
+    {
         if (!res.gccDisponible())
         {
-            sb.append(" GCC NO DISPONIBLE \n").append(res.salidaError());
+            areaConsola.setText("GCC NO DISPONIBLE\n" + res.salidaError());
+            areaConsola.setCaretPosition(0);
+            return;
         }
-        else if (!res.compilado())
+        if (!res.compilado())
         {
-            sb.append(" ERROR DE COMPILACION GCC (codigo ").append(res.codigoSalida()).append(") \n").append(res.salidaError());
+            if (detenidaPorUsuario) areaConsola.setText("Compilacion detenida por el usuario.");
+            else areaConsola.setText("ERROR DE COMPILACION GCC (codigo " + res.codigoSalida() + ")\n" + res.salidaError());
+            areaConsola.setCaretPosition(0);
+            return;
+        }
+
+        String actual = areaConsola.getText();
+        StringBuilder pie = new StringBuilder();
+        if (!actual.isEmpty() && !actual.endsWith("\n")) pie.append('\n');
+        pie.append("\n--- ");
+        if (detenidaPorUsuario)
+        {
+            pie.append("Ejecucion detenida por el usuario (").append(res.duracionMs()).append(" ms) ---");
         }
         else
         {
-            if (!res.salidaEstandar().isEmpty())
-            {
-                sb.append(res.salidaEstandar());
-                if (!res.salidaEstandar().endsWith("\n")) sb.append('\n');
-            }
-            if (!res.salidaError().isBlank())
-            {
-                sb.append("\n STDERR \n").append(res.salidaError()).append('\n');
-            }
-            sb.append("\n  ");
-            if (res.tiempoAgotado())
-            {
-                sb.append("Ejecucion detenida por tiempo de espera (").append(res.duracionMs()).append(" ms) ");
-            }
-            else
-            {
-                sb.append("Finalizado con codigo ").append(res.codigoSalida()).append(" en ").append(res.duracionMs()).append(" ms ");
-            }
+            pie.append("Finalizado con codigo ").append(res.codigoSalida()).append(" en ").append(res.duracionMs()).append(" ms ---");
         }
-        areaConsola.setText(sb.toString());
-        areaConsola.setCaretPosition(0);
+        agregarAConsola(pie.toString());
     }
 
     private void exportar()
@@ -248,9 +324,19 @@ public class PanelSalidaC3D extends javax.swing.JPanel
     private void actualizarBotones()
     {
         boolean listo = !codigoActual.isBlank();
-        btnEjecutar.setEnabled(listo);
+        boolean corriendo = (sesionActual != null);
+        btnEjecutar.setEnabled(listo && !corriendo);
+        btnDetener.setEnabled(corriendo);
         btnExportar.setEnabled(listo);
         btnCopiar.setEnabled(listo);
+        campoEntradaInteractiva.setEnabled(corriendo && procesoEnEjecucion);
+        btnEnviar.setEnabled(corriendo && procesoEnEjecucion);
+    }
+
+    @FunctionalInterface
+    public interface EjecutorInteractivo
+    {
+        SesionEjecucionC iniciar(String codigoC, String entradaInicial, SesionEjecucionC.Escuchador escuchador);
     }
 
     @FunctionalInterface
@@ -258,6 +344,7 @@ public class PanelSalidaC3D extends javax.swing.JPanel
     {
         void guardar(Path rutaDestino, String contenido) throws IOException;
     }
+    
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {

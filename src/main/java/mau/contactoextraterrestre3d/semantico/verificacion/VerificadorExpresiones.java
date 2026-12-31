@@ -4,6 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.OptionalInt;
 import mau.contactoextraterrestre3d.ast.expresion.*;
 import mau.contactoextraterrestre3d.ast.operador.OpeUnario;
 import mau.contactoextraterrestre3d.ast.tipo.TipoPasoParametro;
@@ -19,12 +23,20 @@ import mau.contactoextraterrestre3d.semantico.verificacion.BuscadorMiembros.Miem
 public final class VerificadorExpresiones implements VisitanteExpresion<EntradaTipo>
 {
     private final ContextoVerificacion ctx;
+    private final EvaluadorConstanteEntera evaluadorConstante = new EvaluadorConstanteEntera();
+    private final Map<Integer, List<Integer>> dimensionesConocidasPorSimbolo = new HashMap<>();
 
     public VerificadorExpresiones(ContextoVerificacion ctx)
     {
         this.ctx = Objects.requireNonNull(ctx, "El contexto de verificacion es obligatorio");
     }
 
+    public void registrarDimensionesArreglo(Simbolo simbolo, List<Integer> dimensiones)
+    {
+        if (simbolo == null || dimensiones == null || dimensiones.isEmpty()) return;
+        dimensionesConocidasPorSimbolo.put(simbolo.id(), Collections.unmodifiableList(new ArrayList<>(dimensiones)));
+    }
+    
     public EntradaTipo evaluar(Expresion expresion)
     {
         if (expresion == null) return ctx.reglasTipos().tipoError();
@@ -170,6 +182,7 @@ public final class VerificadorExpresiones implements VisitanteExpresion<EntradaT
             ctx.reportarError("No se puede indexar un valor de tipo '" + tipoArreglo.nombre() + "' porque no es un arreglo", nodo.posicion());
             return anotar(nodo, "AccesoArreglo", "[]", reglas.tipoError(), null, null);
         }
+        validarIndiceConstanteArreglo(nodo, tipoIndice);
         EntradaTipo tipoElemento = tipoArreglo.dimensiones() == 1 ? tipoArreglo.tipoBase() : ctx.tablas().tablaTipos().obtenerOCrearArreglo(tipoArreglo.tipoBase(), tipoArreglo.dimensiones() - 1);
 
         return anotar(nodo, "AccesoArreglo", tipoArreglo.nombre() + "[]", tipoElemento, null, null);
@@ -823,4 +836,38 @@ public final class VerificadorExpresiones implements VisitanteExpresion<EntradaT
     }
 
     private record ResultadoIdentificador(Simbolo simbolo, EntradaTipo clasePropietaria) {}
+    
+    private void validarIndiceConstanteArreglo(ExprAccesoArreglo nodo, EntradaTipo tipoIndice)
+    {
+        ReglasTipos reglas = ctx.reglasTipos();
+        if (reglas.esError(tipoIndice) || !reglas.esEntero(tipoIndice)) return;
+
+        OptionalInt indiceOpt = evaluadorConstante.evaluar(nodo.indice());
+        if (indiceOpt.isEmpty()) return;
+
+        int indice = indiceOpt.getAsInt();
+        if (indice < 0)
+        {
+            ctx.reportarError("Indice de arreglo fuera de rango: " + indice + " (no puede ser negativo)", nodo.indice().posicion());
+            return;
+        }
+
+        int nivelDimension = 0;
+        Expresion base = nodo.arreglo();
+        while (base instanceof ExprAccesoArreglo sub)
+        {
+            nivelDimension++;
+            base = sub.arreglo();
+        }
+
+        Optional<Simbolo> simBaseOpt = ctx.anotaciones().simboloDe(base);
+        if (simBaseOpt.isEmpty()) return;
+
+        List<Integer> dims = dimensionesConocidasPorSimbolo.get(simBaseOpt.get().id());
+        if (dims == null || nivelDimension >= dims.size()) return;
+
+        Integer limite = dims.get(nivelDimension);
+        if (limite != null && limite > 0 && indice >= limite) ctx.reportarError("Indice de arreglo fuera de rango: " + indice + " para dimension [" + limite + "] (rango valido: 0.." + (limite - 1) + ")", nodo.indice().posicion());
+    }
 }
+

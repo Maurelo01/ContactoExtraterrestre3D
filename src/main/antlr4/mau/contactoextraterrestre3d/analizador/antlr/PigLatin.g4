@@ -188,7 +188,7 @@ grammar PigLatin;
         CARACTER: '\'' ( '\\' . | ~['\\\r\n] ) '\'';
         ID: [a-zA-Z_][a-zA-Z0-9_]*;
 
-    // COMENTARIOS Y ESPACIOS IGNORADOS
-        COMENTARIO_LINEA: '//' ~[\r\n]* -> skip;
-        COMENTARIO_BLOQUE: '/*' .*? '*/' -> skip;
+    // COMENTARIOS Y ESPACIOS
+        COMENTARIO_LINEA: '//' ~[\r\n]* -> channel(HIDDEN);
+        COMENTARIO_BLOQUE: '/*' .*? '*/' -> channel(HIDDEN);
         ESPACIOS: [ \t\r\n]+ -> skip;

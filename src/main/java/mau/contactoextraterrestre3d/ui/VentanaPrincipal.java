@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
+import java.util.Set;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
@@ -29,6 +30,13 @@ import javax.swing.JTextArea;
 import javax.swing.SwingWorker;
 import javax.swing.text.BadLocationException;
 import javax.swing.BorderFactory;
+import javax.swing.JTextPane;
+import javax.swing.text.Document;
+import javax.swing.text.Element;
+import javax.swing.text.JTextComponent;
+import mau.contactoextraterrestre3d.ui.resaltado.AnalizadorTokensResaltado;
+import mau.contactoextraterrestre3d.ui.resaltado.ColoresSintaxis;
+import mau.contactoextraterrestre3d.ui.resaltado.ResaltadorSintaxis;
 import mau.contactoextraterrestre3d.base.ArchivoFuente;
 import mau.contactoextraterrestre3d.base.TipoLenguaje;
 import mau.contactoextraterrestre3d.ui.controlador.ControladorIde;
@@ -39,6 +47,7 @@ import mau.contactoextraterrestre3d.ui.panel.PanelExploradorProyecto;
 import mau.contactoextraterrestre3d.ui.panel.EncabezadoPestaña;
 import mau.contactoextraterrestre3d.ui.panel.NumeroLineaEditor;
 import mau.contactoextraterrestre3d.ui.panel.PanelSalidaC3D;
+import mau.contactoextraterrestre3d.ui.panel.PanelTablaResultados;
 
 public class VentanaPrincipal extends javax.swing.JFrame
 {
@@ -50,19 +59,30 @@ public class VentanaPrincipal extends javax.swing.JFrame
     private Path carpetaRaizActual;
     private String nombreProyectoActual = "Sin proyecto";
 
+    private final AnalizadorTokensResaltado analizadorResaltado = new AnalizadorTokensResaltado();
+    private final ColoresSintaxis coloresSintaxis = new ColoresSintaxis();
+    
     private final PanelExploradorProyecto panelExplorador = new PanelExploradorProyecto(this::abrirOEnfocarArchivo);
     private final PanelSalidaC3D panelSalidaC3D;
     private final JTabbedPane pestañasCodigo = new JTabbedPane();
-    private final ModeloTablaTabular modeloSimbolos = new ModeloTablaTabular("TABLA DE SIMBOLOS", List.of("ID", "Nombre", "Categoria", "Tipo"));
-    private final ModeloTablaTabular modeloTipos = new ModeloTablaTabular("TABLA DE TIPOS", List.of("ID", "Nombre", "Categoria"));
+    private final ModeloTablaTabular modeloSimbolos = new ModeloTablaTabular("TABLA DE SIMBOLOS", List.of("ID", "Archivo", "Nombre", "Categoria", "Tipo", "NumP", "ListP", "Dir", "Ambito", "Acceso", "ModoPaso", "Marco", "Estado"));
+    private final ModeloTablaTabular modeloTipos = new ModeloTablaTabular("TABLA DE TIPOS", List.of("ID", "Archivo", "Nombre", "Categoria", "TipoBase", "Padre", "Dim", "Slots/Tam", "Ambito", "Paquete"));
     private final ModeloTablaTabular modeloAnotaciones = new ModeloTablaTabular("REGISTRO SEMÁNTICO", List.of("Archivo", "Linea", "Col", "Nodo", "Detalle", "Tipo Inferido", "Simbolo", "Conversion"));
     private final ModeloTablaTabular modeloErrores = new ModeloTablaTabular("ERRORES", List.of("Tipo", "Archivo", "Linea", "Col", "Mensaje"));
     private final ModeloTablaTabular modeloCuadruplas = new ModeloTablaTabular("CUADRUPLAS C3D", List.of("#", "Operador", "Arg 1", "Arg 2", "Resultado", "Comentario"));
+
     private final JTable tablaCuadruplas = new JTable(modeloCuadruplas);
     private final JTable tablaSimbolos = new JTable(modeloSimbolos);
     private final JTable tablaTipos = new JTable(modeloTipos);
     private final JTable tablaAnotaciones = new JTable(modeloAnotaciones);
     private final JTable tablaErrores = new JTable(modeloErrores);
+
+    private final PanelTablaResultados panelTablaSimbolos = new PanelTablaResultados(modeloSimbolos, tablaSimbolos, true, Set.of("ID", "NumP", "Dir", "Marco"), List.of("Archivo", "ID"), "Ordenar por archivo");
+    private final PanelTablaResultados panelTablaTipos = new PanelTablaResultados(modeloTipos, tablaTipos, true, Set.of("ID", "Dim"), List.of("Archivo", "ID"), "Ordenar por archivo");
+    private final PanelTablaResultados panelTablaAnotaciones = new PanelTablaResultados(modeloAnotaciones, tablaAnotaciones, true, Set.of("Linea", "Col"), List.of("Archivo", "Linea", "Col"), "Ordenar por archivo");
+    private final PanelTablaResultados panelTablaCuadruplas = new PanelTablaResultados(modeloCuadruplas, tablaCuadruplas, false, Set.of("#"), List.of("#"), "Orden secuencial (#)");
+    private final PanelTablaResultados panelTablaErrores = new PanelTablaResultados(modeloErrores, tablaErrores, true, Set.of("Linea", "Col"), List.of("Archivo", "Linea", "Col"), "Ordenar por archivo");
+    
     private final JTextArea areaSalida = new JTextArea();
 
     private final JLabel lblPosicion = new JLabel("Linea: - | Col: -");
@@ -78,7 +98,7 @@ public class VentanaPrincipal extends javax.swing.JFrame
     {
         super("ContactoExtraterrestre3D");
         this.controlador = controlador;
-        this.panelSalidaC3D = new PanelSalidaC3D(controlador::ejecutarCodigoC, controlador::guardarArchivo);
+        this.panelSalidaC3D = new PanelSalidaC3D(controlador::iniciarEjecucionInteractivaC, controlador::guardarArchivo);
         
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1050, 720);
@@ -143,12 +163,12 @@ public class VentanaPrincipal extends javax.swing.JFrame
         areaSalida.setFont(FUENTE_MONO);
 
         JTabbedPane pestañasResultados = new JTabbedPane();
-        pestañasResultados.addTab("Tabla de Simbolos", new JScrollPane(tablaSimbolos));
-        pestañasResultados.addTab("Tabla de Tipos", new JScrollPane(tablaTipos));
-        pestañasResultados.addTab("Registro Semantico", new JScrollPane(tablaAnotaciones));
-        pestañasResultados.addTab("Cuartetas C3D", new JScrollPane(tablaCuadruplas));
+        pestañasResultados.addTab("Tabla de Simbolos", panelTablaSimbolos);
+        pestañasResultados.addTab("Tabla de Tipos", panelTablaTipos);
+        pestañasResultados.addTab("Registro Semantico", panelTablaAnotaciones);
+        pestañasResultados.addTab("Cuartetas C3D", panelTablaCuadruplas);
         pestañasResultados.addTab("Codigo C3D (C)", panelSalidaC3D);
-        pestañasResultados.addTab("Errores", new JScrollPane(tablaErrores));
+        pestañasResultados.addTab("Errores", panelTablaErrores);
         pestañasResultados.addTab("Resumen", new JScrollPane(areaSalida));
 
         JSplitPane splitDerecho = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pestañasCodigo, pestañasResultados);
@@ -168,10 +188,12 @@ public class VentanaPrincipal extends javax.swing.JFrame
             {
                 if (e.getClickCount() != 2) return;
                 int fila = tablaErrores.getSelectedRow();
+                int filaVista = tablaErrores.getSelectedRow();
                 if (fila < 0) return;
+                int filaModelo = tablaErrores.convertRowIndexToModel(filaVista);
 
-                String archivoErr = String.valueOf(modeloErrores.getValueAt(fila, 1)).replace('\\', '/');
-                String textoLinea = String.valueOf(modeloErrores.getValueAt(fila, 2));
+                String archivoErr = String.valueOf(modeloErrores.getValueAt(filaModelo, 1)).replace('\\', '/');
+                String textoLinea = String.valueOf(modeloErrores.getValueAt(filaModelo, 2));
                 int linea = 1;
                 try
                 {
@@ -249,7 +271,7 @@ public class VentanaPrincipal extends javax.swing.JFrame
         ArchivoProyecto actual = archivosProyecto.get(pestaña.rutaRelativa());
         if (actual == null) return;
 
-        String texto = pestaña.editor().getText();
+        String texto = obtenerTextoEditor(pestaña.editor());
         archivosProyecto.put(pestaña.rutaRelativa(), actual.conContenido(texto));
 
         if (!actual.esDeDisco())
@@ -290,8 +312,9 @@ public class VentanaPrincipal extends javax.swing.JFrame
         if (idx < 0) return;
 
         PestañaEditor pestaña = pestañasAbiertas.remove(idx);
+        pestaña.resaltador().desinstalar();
         ArchivoProyecto actual = archivosProyecto.get(pestaña.rutaRelativa());
-        if (actual != null) archivosProyecto.put(pestaña.rutaRelativa(), actual.conContenido(pestaña.editor().getText()));
+        if (actual != null) archivosProyecto.put(pestaña.rutaRelativa(), actual.conContenido(obtenerTextoEditor(pestaña.editor())));
         pestañasCodigo.removeTabAt(idx);
         actualizarPosicionPestañaActual();
     }
@@ -307,21 +330,15 @@ public class VentanaPrincipal extends javax.swing.JFrame
         actualizarPosicionCursor(pestañasAbiertas.get(idx).editor());
     }
 
-    private void actualizarPosicionCursor(JTextArea editor)
+    private void actualizarPosicionCursor(JTextComponent editor)
     {
-        try
-        {
-            int pos = editor.getCaretPosition();
-            int lineaCero = editor.getLineOfOffset(pos);
-            int inicioLinea = editor.getLineStartOffset(lineaCero);
-            int linea = lineaCero + 1;
-            int columna = (pos - inicioLinea) + 1;
-            lblPosicion.setText("Linea: " + linea + " | Col: " + columna);
-        }
-        catch (BadLocationException ex)
-        {
-            lblPosicion.setText("Linea: — | Col: —");
-        }
+        Element raiz = editor.getDocument().getDefaultRootElement();
+        int pos = editor.getCaretPosition();
+        int lineaCero = raiz.getElementIndex(pos);
+        int inicioLinea = raiz.getElement(lineaCero).getStartOffset();
+        int linea = lineaCero + 1;
+        int columna = (pos - inicioLinea) + 1;
+        lblPosicion.setText("Linea: " + linea + " | Col: " + columna);
     }
 
     private void abrirOEnfocarArchivo(Path rutaRelativa)
@@ -339,10 +356,11 @@ public class VentanaPrincipal extends javax.swing.JFrame
         ArchivoProyecto archivo = archivosProyecto.get(rutaRelativa);
         if (archivo == null) return;
 
-        JTextArea editor = new JTextArea(archivo.contenido());
-        editor.setFont(FUENTE_MONO);
+        JTextPane editor = crearEditorCodigo(archivo.contenido());
+        ResaltadorSintaxis resaltador = new ResaltadorSintaxis(editor, archivo.lenguaje(), analizadorResaltado, coloresSintaxis);
+        resaltador.resaltarAhora();
         editor.addCaretListener(e -> actualizarPosicionCursor(editor));
-        pestañasAbiertas.add(new PestañaEditor(rutaRelativa, editor));
+        pestañasAbiertas.add(new PestañaEditor(rutaRelativa, editor, resaltador));
 
         int nuevaPos = pestañasCodigo.getTabCount();
         JScrollPane scrollEditor = new JScrollPane(editor);
@@ -359,14 +377,11 @@ public class VentanaPrincipal extends javax.swing.JFrame
         for (PestañaEditor p : pestañasAbiertas)
         {
             if (!p.rutaRelativa().equals(rutaRelativa)) continue;
-            try
-            {
-                int lineaCero = Math.max(0, Math.min(linea - 1, p.editor().getLineCount() - 1));
-                int offset = p.editor().getLineStartOffset(lineaCero);
-                p.editor().setCaretPosition(offset);
-                p.editor().requestFocusInWindow();
-            }
-            catch (BadLocationException ignored) {}
+            Element raiz = p.editor().getDocument().getDefaultRootElement();
+            int lineaCero = Math.max(0, Math.min(linea - 1, raiz.getElementCount() - 1));
+            int offset = raiz.getElement(lineaCero).getStartOffset();
+            p.editor().setCaretPosition(offset);
+            p.editor().requestFocusInWindow();
             return;
         }
     }
@@ -384,6 +399,10 @@ public class VentanaPrincipal extends javax.swing.JFrame
     private void limpiarTodo()
     {
         archivosProyecto.clear();
+        for (PestañaEditor p : pestañasAbiertas)
+        {
+            p.resaltador().desinstalar();
+        }
         pestañasAbiertas.clear();
         carpetaRaizActual = null;
         nombreProyectoActual = "Sin proyecto";
@@ -395,6 +414,11 @@ public class VentanaPrincipal extends javax.swing.JFrame
         modeloErrores.limpiar();
         modeloCuadruplas.limpiar();
         panelSalidaC3D.limpiar();
+        panelTablaSimbolos.limpiar();
+        panelTablaTipos.limpiar();
+        panelTablaAnotaciones.limpiar();
+        panelTablaErrores.limpiar();
+        panelTablaCuadruplas.limpiar();
         areaSalida.setText("");
         lblPosicion.setText("Linea: - | Col: -");
         lblEstado.setText("Limpio");
@@ -444,7 +468,7 @@ public class VentanaPrincipal extends javax.swing.JFrame
         for (PestañaEditor p : pestañasAbiertas)
         {
             ArchivoProyecto actual = archivosProyecto.get(p.rutaRelativa());
-            if (actual != null) archivosProyecto.put(p.rutaRelativa(), actual.conContenido(p.editor().getText()));
+            if (actual != null) archivosProyecto.put(p.rutaRelativa(), actual.conContenido(obtenerTextoEditor(p.editor())));
         }
     }
 
@@ -465,11 +489,17 @@ public class VentanaPrincipal extends javax.swing.JFrame
         modeloAnotaciones.actualizar(resultado.tablaAnotaciones());
         modeloCuadruplas.actualizar(resultado.tablaCuadruplas());
         panelSalidaC3D.mostrarResultado(resultado.programaC3D(), resultado.codigoC(), resultado.tieneErrores());
+        panelTablaSimbolos.actualizar(resultado.tablaSimbolos());
+        panelTablaTipos.actualizar(resultado.tablaTipos());
+        panelTablaAnotaciones.actualizar(resultado.tablaAnotaciones());
+        panelTablaCuadruplas.actualizar(resultado.tablaCuadruplas());
+        panelSalidaC3D.mostrarResultado(resultado.programaC3D(), resultado.codigoC(), resultado.tieneErrores());
+        panelTablaErrores.actualizar(resultado.tablaErrores());
         modeloErrores.actualizar(resultado.tablaErrores());
         areaSalida.setText(resultado.resumenConsola());
         areaSalida.setCaretPosition(0);
         
-            if (resultado.tieneErrores()) lblEstado.setText("Completado con " + resultado.errores().size() + " error(es)");
+        if (resultado.tieneErrores()) lblEstado.setText("Completado con " + resultado.errores().size() + " error(es)");
         else lblEstado.setText("OK (" + resultado.tablaSimbolos().totalFilas() + " simbolos | " + resultado.tablaCuadruplas().totalFilas() + " cuartetas)");
     }
 
@@ -496,8 +526,39 @@ public class VentanaPrincipal extends javax.swing.JFrame
         }
         panelExplorador.actualizarProyecto(nombre, lista);
     }
+    
+    private JTextPane crearEditorCodigo(String contenido)
+    {
+        JTextPane editor = new JTextPane()
+        {
+            @Override
+            public boolean getScrollableTracksViewportWidth()
+            {
+                return getParent() == null || getUI().getPreferredSize(this).width <= getParent().getSize().width;
+            }
+        };
+        editor.setFont(FUENTE_MONO);
+        editor.setBackground(ColoresSintaxis.FONDO_EDITOR);
+        editor.setCaretColor(ColoresSintaxis.CURSOR_EDITOR);
+        editor.setText(contenido);
+        editor.setCaretPosition(0);
+        return editor;
+    }
 
-    private record PestañaEditor(Path rutaRelativa, JTextArea editor) {}
+    private String obtenerTextoEditor(JTextComponent editor)
+    {
+        Document doc = editor.getDocument();
+        try
+        {
+            return doc.getText(0, doc.getLength());
+        }
+        catch (BadLocationException ex)
+        {
+            return editor.getText();
+        }
+    }
+
+    private record PestañaEditor(Path rutaRelativa, JTextPane editor, ResaltadorSintaxis resaltador) {}
 
     private record ArchivoAbierto(Path ruta, TipoLenguaje lenguaje, JTextArea editor) {}
     @SuppressWarnings("unchecked")
