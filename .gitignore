@@ -1,0 +1,33 @@
+# Compilacion Maven y Java
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+# !tools/rars.jar
+
+# IDEs (NetBeans, IntelliJ, VS Code, Eclipse)
+nbproject/private/
+nb-configuration.xml
+nbactions.xml
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# Archivos temporales de Documentos y SO
+~$*.docx
+~$*.xlsx
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Salidas temporales exportadas durante pruebas
+*.c
+*.s
+*.out
+*.exe
