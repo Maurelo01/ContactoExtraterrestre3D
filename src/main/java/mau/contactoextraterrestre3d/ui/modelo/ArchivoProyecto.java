@@ -34,6 +34,11 @@ public record ArchivoProyecto(Path rutaRelativa, Path rutaDisco, TipoLenguaje le
         return new ArchivoProyecto(rutaRelativa, rutaDisco, lenguaje, nuevoContenido);
     }
 
+    public ArchivoProyecto conRutaDisco(Path nuevaRutaDisco)
+    {
+        return new ArchivoProyecto(rutaRelativa, nuevaRutaDisco, lenguaje, contenido);
+    }
+
     public ArchivoFuente aArchivoFuente()
     {
         return new ArchivoFuente(rutaRelativa, lenguaje, contenido);

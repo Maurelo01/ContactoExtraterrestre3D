@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.Set;
 import mau.contactoextraterrestre3d.analizador.ServicioAnalisis;
 import mau.contactoextraterrestre3d.ast.UnidadCompilacion;
 import mau.contactoextraterrestre3d.base.AlertadorErrorMemoria;
@@ -134,6 +135,41 @@ public final class ControladorIde
     public void guardarArchivo(Path rutaDisco, String contenido) throws IOException
     {
         servicioProyecto.guardarArchivo(rutaDisco, contenido);
+    }
+    
+    public Set<Path> listarSubcarpetasProyecto(Path carpetaRaiz) throws IOException
+    {
+        return servicioProyecto.listarSubcarpetasProyecto(carpetaRaiz);
+    }
+
+    public List<ArchivoProyecto> guardarProyectoEnCarpeta(Path carpetaDestino, List<ArchivoProyecto> archivos, Set<Path> carpetasVacias) throws IOException
+    {
+        return servicioProyecto.guardarProyectoEnCarpeta(carpetaDestino, archivos, carpetasVacias);
+    }
+
+    public void descargarArchivo(ArchivoProyecto archivo, Path rutaDestino) throws IOException
+    {
+        servicioProyecto.descargarArchivo(archivo, rutaDestino);
+    }
+
+    public int descargarCarpetaComoDirectorio(Path carpetaDestino, Path subcarpetaRelativa, List<ArchivoProyecto> archivos, Set<Path> carpetas) throws IOException
+    {
+        return servicioProyecto.descargarCarpetaComoDirectorio(carpetaDestino, subcarpetaRelativa, archivos, carpetas);
+    }
+
+    public int descargarCarpetaComoZip(Path archivoZipDestino, String nombreRaizZip, Path subcarpetaRelativa, List<ArchivoProyecto> archivos, Set<Path> carpetas) throws IOException
+    {
+        return servicioProyecto.descargarCarpetaComoZip(archivoZipDestino, nombreRaizZip, subcarpetaRelativa, archivos, carpetas);
+    }
+
+    public ArchivoProyecto crearArchivoNuevo(Path carpetaRaizActual, Path subcarpetaRelativa, String nombreArchivo) throws IOException
+    {
+        return servicioProyecto.crearArchivoNuevo(carpetaRaizActual, subcarpetaRelativa, nombreArchivo);
+    }
+
+    public Path crearCarpetaNueva(Path carpetaRaizActual, Path subcarpetaRelativa, String nombreCarpeta) throws IOException
+    {
+        return servicioProyecto.crearCarpetaNueva(carpetaRaizActual, subcarpetaRelativa, nombreCarpeta);
     }
 
     public List<ArchivoProyecto> crearProyectoPruebaCompleto()
