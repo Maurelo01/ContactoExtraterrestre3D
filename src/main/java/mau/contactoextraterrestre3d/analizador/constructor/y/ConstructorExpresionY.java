@@ -10,6 +10,9 @@ import mau.contactoextraterrestre3d.ast.operador.OpeBinario;
 import mau.contactoextraterrestre3d.ast.operador.OpeUnario;
 import mau.contactoextraterrestre3d.base.PosicionCodigo;
 import org.antlr.v4.runtime.ParserRuleContext;
+import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.Token;
+import org.antlr.v4.runtime.tree.TerminalNode;
 
 public final class ConstructorExpresionY extends YBaseVisitor<Expresion>
 {
@@ -65,8 +68,9 @@ public final class ConstructorExpresionY extends YBaseVisitor<Expresion>
             }
             else if (".".equals(simbolo))
             {
-                String miembro = ctx.getChild(i + 1).getText();
-                actual = new ExprAccesoMiembro(pos, actual, miembro);
+                ParseTree nodoMiembro = ctx.getChild(i + 1);
+                String miembro = nodoMiembro.getText();
+                actual = new ExprAccesoMiembro(posicionNodo(ctx.getChild(i + 1), pos), actual, miembro);
                 i += 2;
             }
             else i++;
@@ -83,7 +87,8 @@ public final class ConstructorExpresionY extends YBaseVisitor<Expresion>
     @Override
     public Expresion visitExprAccesoMiembro(YParser.ExprAccesoMiembroContext ctx)
     {
-        return new ExprAccesoMiembro(UtilidadesAntlr.posicion(rutaArchivo, ctx), visit(ctx.expresion()), ctx.ID().getText());
+        PosicionCodigo pos = posicionNodo(ctx.ID(), UtilidadesAntlr.posicion(rutaArchivo, ctx));
+        return new ExprAccesoMiembro(pos, visit(ctx.expresion()), ctx.ID().getText());
     }
 
     @Override
@@ -210,5 +215,15 @@ public final class ConstructorExpresionY extends YBaseVisitor<Expresion>
     private Expresion binaria(ParserRuleContext ctx, YParser.ExpresionContext izq, OpeBinario op, YParser.ExpresionContext der)
     {
         return new ExprBinaria(UtilidadesAntlr.posicion(rutaArchivo, ctx), visit(izq), op, visit(der));
+    }
+    
+    private PosicionCodigo posicionNodo(ParseTree nodo, PosicionCodigo respaldo)
+    {
+        if (nodo instanceof TerminalNode terminal)
+        {
+            Token token = terminal.getSymbol();
+            return new PosicionCodigo(rutaArchivo, token.getLine(), token.getCharPositionInLine() + 1);
+        }
+        return respaldo;
     }
 }

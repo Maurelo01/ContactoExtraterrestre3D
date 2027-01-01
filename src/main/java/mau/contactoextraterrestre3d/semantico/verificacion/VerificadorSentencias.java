@@ -569,7 +569,7 @@ public final class VerificadorSentencias implements VisitanteSentencia<Void>
         ConversionAplicada conv = null;
         if (!asig.compatible())
         {
-            ctx.reportarError("Tipo de retorno incompatible: " + asig.mensajeError(), nodo.valor().posicion());
+            ctx.reportarError("Retorno incompatible: se esperaba '" + tipoRetornoActual.nombre() + "' y se obtuvo '" + tipoValor.nombre() + "'", nodo.valor().posicion());
         }
         else if (asig.requiereConversion())
         {

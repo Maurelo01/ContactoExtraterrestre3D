@@ -78,7 +78,8 @@ public final class ConstructorDeclaracionPigLatin
         ExprNuevoObjeto valor = constructorExpr.construirNovus(ctx.expresionNovus());
         String tipoExplicito = ctx.ID().size() > 1 ? ctx.ID(1).getText() : valor.nombreClase();
 
-        TipoReferencia tipo = TipoReferencia.usuario(pos, tipoExplicito, 0);
+        PosicionCodigo posTipo = ctx.ID().size() > 1 ? new PosicionCodigo(rutaArchivo, ctx.ID(1).getSymbol().getLine(), ctx.ID(1).getSymbol().getCharPositionInLine() + 1) : pos;
+        TipoReferencia tipo = TipoReferencia.usuario(posTipo, tipoExplicito, 0);
         return new DeclaracionVariable(pos, ModificadorAcceso.PAQUETE, nombreVariable, tipo, List.of(), valor);
     }
 
@@ -88,7 +89,8 @@ public final class ConstructorDeclaracionPigLatin
         String nombreVariable = ctx.ID(0).getText();
         String nombreTipo = ctx.ID(1).getText();
 
-        TipoReferencia tipo = TipoReferencia.usuario(pos, nombreTipo, 0);
+        PosicionCodigo posTipo = new PosicionCodigo(rutaArchivo, ctx.ID(1).getSymbol().getLine(), ctx.ID(1).getSymbol().getCharPositionInLine() + 1);
+        TipoReferencia tipo = TipoReferencia.usuario(posTipo, nombreTipo, 0);
         Expresion valorNulo = new ExprLiteral(pos, TipoLiteral.NULO, null);
         return new DeclaracionVariable(pos, ModificadorAcceso.PAQUETE, nombreVariable, tipo, List.of(), valorNulo);
     }

@@ -75,6 +75,7 @@ public final class ValidadorEstructuraProyecto
 
     private void validarClase(DeclaracionClase clase, VisibilidadUnidad visibilidad, ValidadorAcceso validadorAcceso, AlertadorError alertador)
     {
+        validarNombreArchivoClase(clase, alertador);
         if (clase.nombreSuperclase() != null) validarNombreTipoVisibleYAccesible( clase.nombreSuperclase(), clase.posicion(), visibilidad, validadorAcceso, alertador);
 
         for (DeclaracionVariable attr : clase.atributos())
@@ -108,6 +109,22 @@ public final class ValidadorEstructuraProyecto
     {
         if (referencia == null || referencia.esPrimitivo()) return;
         validarNombreTipoVisibleYAccesible(referencia.nombreUsuario(), referencia.posicion(), visibilidad, validadorAcceso,alertador);
+    }
+    
+    private void validarNombreArchivoClase(DeclaracionClase clase, AlertadorError alertador)
+    {
+        String ruta = clase.posicion().rutaArchivo();
+        if (ruta == null || ruta.isBlank()) return;
+        String normalizado = ruta.replace('\\', '/');
+        int ultimaBarra = normalizado.lastIndexOf('/');
+        String nombreArchivo = ultimaBarra >= 0 ? normalizado.substring(ultimaBarra + 1) : normalizado;
+        int punto = nombreArchivo.lastIndexOf('.');
+        String nombreBase = punto > 0 ? nombreArchivo.substring(0, punto) : nombreArchivo;
+
+        if (!nombreBase.equals(clase.nombre()))
+        {
+            alertador.reportar(TipoError.SEMANTICO, "La clase '" + clase.nombre() + "' debe declararse en un archivo llamado '" + clase.nombre() + ".z' (actual: '" + nombreArchivo + "')", clase.posicion());
+        }
     }
 
     public void validarNombreTipoVisibleYAccesible(String nombreTipo, PosicionCodigo posicion, VisibilidadUnidad visibilidad, ValidadorAcceso validadorAcceso, AlertadorError alertador)
@@ -170,7 +187,11 @@ public final class ValidadorEstructuraProyecto
                 }
                 validarCompatibilidadSobrescritura(metodoHijo, heredado, declMetodo.posicion(), validadorAcceso, alertador);
             }
-            else if (heredado != null && validadorAcceso.esSobrescribibleDesde(heredado.clasePropietaria(), heredado.simbolo(), tipoClase)) validarCompatibilidadSobrescritura(metodoHijo, heredado, declMetodo.posicion(), validadorAcceso, alertador);
+            else if (heredado != null && validadorAcceso.esSobrescribibleDesde(heredado.clasePropietaria(), heredado.simbolo(), tipoClase))
+            {
+                alertador.reportar(TipoError.SEMANTICO, "El metodo '" + metodoHijo.firmaLegible() + "' sobrescribe un metodo de '" + heredado.clasePropietaria().nombre() + "' y debe llevar la anotacion @Override", declMetodo.posicion());
+                validarCompatibilidadSobrescritura(metodoHijo, heredado, declMetodo.posicion(), validadorAcceso, alertador);
+            }
         }
     }
 

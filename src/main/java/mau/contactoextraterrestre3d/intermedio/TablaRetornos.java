@@ -41,6 +41,7 @@ public final class TablaRetornos
 
     public void emitirTablas(ConstructorC3D constructor)
     {
+        if (!sitiosPorSubrutina.isEmpty()) constructor.inicioTablaRetornos();
         Objects.requireNonNull(constructor, "El constructor C3D es obligatorio");
         for (Map.Entry<String, List<SitioRetorno>> entrada : sitiosPorSubrutina.entrySet())
         {

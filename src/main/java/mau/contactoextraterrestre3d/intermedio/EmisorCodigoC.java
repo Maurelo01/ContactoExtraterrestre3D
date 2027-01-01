@@ -53,12 +53,12 @@ public final class EmisorCodigoC implements EmisorCodigo
 
     private void emitirInstruccion(StringBuilder sb, Cuartetas c)
     {
-        if (c.op() == OperadorC3D.COMENTARIO)
+        if (c.op() == OperadorC3D.COMENTARIO || c.op() == OperadorC3D.INICIO_TABLA_RETORNOS)
         {
-            sb.append("        // ").append(c.comentario()).append('\n');
+            if (c.tieneComentario()) sb.append("        // ").append(c.comentario()).append('\n');
             return;
         }
-        if (c.op() == OperadorC3D.ETIQUETA)
+        if (c.op() == OperadorC3D.ETIQUETA || c.op() == OperadorC3D.INICIO_SUBRUTINA)
         {
             sb.append("    ").append(c.resultado()).append(':');
             agregarComentario(sb, c);
@@ -78,9 +78,11 @@ public final class EmisorCodigoC implements EmisorCodigo
             case CAST_ENTERO -> sb.append(c.resultado()).append(" = (int)").append(c.arg1()).append(';');
             case COPIA -> sb.append(c.resultado()).append(" = ").append(c.arg1()).append(';');
             case GOTO -> sb.append("goto ").append(c.resultado()).append(';');
+            case LLAMAR -> sb.append("goto ").append(c.arg1()).append(';');
+            case FIN_SUBRUTINA -> sb.append("goto ").append(c.resultado()).append(';');
             case IF_IGUAL, IF_DIFERENTE, IF_MENOR, IF_MENOR_IGUAL, IF_MAYOR, IF_MAYOR_IGUAL ->
                     sb.append("if (").append(c.arg1()).append(' ').append(c.op().operadorRelacionalC()).append(' ')
-                            .append(c.arg2()).append(") goto ").append(c.resultado()).append(';');
+                    .append(c.arg2()).append(") goto ").append(c.resultado()).append(';');
             case LEER_STACK -> sb.append(c.resultado()).append(" = ").append(ConvencionMemoriaC3D.NOMBRE_STACK)
                     .append("[(int)").append(c.arg2()).append("];");
             case ESCRIBIR_STACK -> sb.append(ConvencionMemoriaC3D.NOMBRE_STACK)
@@ -97,7 +99,7 @@ public final class EmisorCodigoC implements EmisorCodigo
             case LEER_CARACTER -> sb.append("scanf(\" %c\", &_io_char); ").append(c.resultado()).append(" = (int)_io_char;");
             case LEER_CARACTER_RAW -> sb.append(c.resultado()).append(" = getchar();");
             case FIN_PROGRAMA -> sb.append("return 0;");
-            case ETIQUETA, COMENTARIO -> { }
+            case ETIQUETA, INICIO_SUBRUTINA, COMENTARIO, INICIO_TABLA_RETORNOS -> { }
         }
         agregarComentario(sb, c);
         sb.append('\n');

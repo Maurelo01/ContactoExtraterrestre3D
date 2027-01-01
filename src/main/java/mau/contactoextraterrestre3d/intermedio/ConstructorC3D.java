@@ -194,7 +194,7 @@ public final class ConstructorC3D
         escribirStack(tDirRetId, String.valueOf(sitio.id()), "id de retorno -> " + sitio.etiquetaRetorno());
 
         emitir(OperadorC3D.SUMA, ConvencionMemoriaC3D.REGISTRO_P, String.valueOf(tamañoMarcoActual), ConvencionMemoriaC3D.REGISTRO_P, "cambio de ambito");
-        saltar(etiquetaDestino, "llamada a " + etiquetaDestino);
+        llamar(etiquetaDestino, "llamada a " + etiquetaDestino);
         etiqueta(sitio.etiquetaRetorno());
 
         String tRetorno = null;
@@ -222,5 +222,28 @@ public final class ConstructorC3D
     public ProgramaC3D construir(int tamañoStack, int tamañoHeap)
     {
         return new ProgramaC3D(cuartetas, nombres.listarTemporales(), tamañoStack, tamañoHeap);
+    }
+    
+    public void inicioSubrutina(String etiqueta)
+    {
+        Objects.requireNonNull(etiqueta, "La etiqueta de subrutina es obligatoria");
+        emitir(OperadorC3D.INICIO_SUBRUTINA, "", "", etiqueta);
+    }
+
+    public void finSubrutina(String etiquetaFin)
+    {
+        Objects.requireNonNull(etiquetaFin, "La etiqueta de fin de subrutina es obligatoria");
+        emitir(OperadorC3D.FIN_SUBRUTINA, "", "", etiquetaFin);
+    }
+
+    public void llamar(String etiquetaDestino, String comentario)
+    {
+        Objects.requireNonNull(etiquetaDestino, "La etiqueta destino es obligatoria");
+        emitir(OperadorC3D.LLAMAR, etiquetaDestino, "", "", comentario);
+    }
+
+    public void inicioTablaRetornos()
+    {
+        emitir(OperadorC3D.INICIO_TABLA_RETORNOS, "", "", "", "Tablas de retorno (C)");
     }
 }

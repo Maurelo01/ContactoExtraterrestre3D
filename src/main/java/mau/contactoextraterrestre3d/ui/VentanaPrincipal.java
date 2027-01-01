@@ -48,6 +48,7 @@ import mau.contactoextraterrestre3d.ui.panel.EncabezadoPestaña;
 import mau.contactoextraterrestre3d.ui.panel.NumeroLineaEditor;
 import mau.contactoextraterrestre3d.ui.panel.PanelSalidaC3D;
 import mau.contactoextraterrestre3d.ui.panel.PanelTablaResultados;
+import mau.contactoextraterrestre3d.ui.panel.PanelSalidaRiscV;
 
 public class VentanaPrincipal extends javax.swing.JFrame
 {
@@ -64,6 +65,8 @@ public class VentanaPrincipal extends javax.swing.JFrame
     
     private final PanelExploradorProyecto panelExplorador = new PanelExploradorProyecto(this::abrirOEnfocarArchivo);
     private final PanelSalidaC3D panelSalidaC3D;
+    private final PanelSalidaRiscV panelSalidaRiscV;
+    
     private final JTabbedPane pestañasCodigo = new JTabbedPane();
     private final ModeloTablaTabular modeloSimbolos = new ModeloTablaTabular("TABLA DE SIMBOLOS", List.of("ID", "Archivo", "Nombre", "Categoria", "Tipo", "NumP", "ListP", "Dir", "Ambito", "Acceso", "ModoPaso", "Marco", "Estado"));
     private final ModeloTablaTabular modeloTipos = new ModeloTablaTabular("TABLA DE TIPOS", List.of("ID", "Archivo", "Nombre", "Categoria", "TipoBase", "Padre", "Dim", "Slots/Tam", "Ambito", "Paquete"));
@@ -99,6 +102,7 @@ public class VentanaPrincipal extends javax.swing.JFrame
         super("ContactoExtraterrestre3D");
         this.controlador = controlador;
         this.panelSalidaC3D = new PanelSalidaC3D(controlador::iniciarEjecucionInteractivaC, controlador::guardarArchivo);
+        this.panelSalidaRiscV = new PanelSalidaRiscV(controlador::ejecutarCodigoRiscV, controlador.buscarRarsJarPorDefecto(), controlador::guardarArchivo);
         
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1050, 720);
@@ -168,6 +172,7 @@ public class VentanaPrincipal extends javax.swing.JFrame
         pestañasResultados.addTab("Registro Semantico", panelTablaAnotaciones);
         pestañasResultados.addTab("Cuartetas C3D", panelTablaCuadruplas);
         pestañasResultados.addTab("Codigo C3D (C)", panelSalidaC3D);
+        pestañasResultados.addTab("Codigo RISC-V (.s)", panelSalidaRiscV);
         pestañasResultados.addTab("Errores", panelTablaErrores);
         pestañasResultados.addTab("Resumen", new JScrollPane(areaSalida));
 
@@ -419,6 +424,7 @@ public class VentanaPrincipal extends javax.swing.JFrame
         panelTablaAnotaciones.limpiar();
         panelTablaErrores.limpiar();
         panelTablaCuadruplas.limpiar();
+        panelSalidaRiscV.limpiar();
         areaSalida.setText("");
         lblPosicion.setText("Linea: - | Col: -");
         lblEstado.setText("Limpio");
@@ -494,6 +500,7 @@ public class VentanaPrincipal extends javax.swing.JFrame
         panelTablaAnotaciones.actualizar(resultado.tablaAnotaciones());
         panelTablaCuadruplas.actualizar(resultado.tablaCuadruplas());
         panelSalidaC3D.mostrarResultado(resultado.programaC3D(), resultado.codigoC(), resultado.tieneErrores());
+        panelSalidaRiscV.mostrarResultado(resultado.codigoRiscV(), resultado.tieneErrores());
         panelTablaErrores.actualizar(resultado.tablaErrores());
         modeloErrores.actualizar(resultado.tablaErrores());
         areaSalida.setText(resultado.resumenConsola());

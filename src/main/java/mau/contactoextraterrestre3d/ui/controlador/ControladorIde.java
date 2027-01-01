@@ -22,6 +22,9 @@ import mau.contactoextraterrestre3d.intermedio.ProgramaC3D;
 import mau.contactoextraterrestre3d.intermedio.ResultadoEjecucionC;
 import mau.contactoextraterrestre3d.intermedio.ServicioEjecucionC;
 import mau.contactoextraterrestre3d.intermedio.SesionEjecucionC;
+import mau.contactoextraterrestre3d.intermedio.riscv.EmisorCodigoRiscV;
+import mau.contactoextraterrestre3d.intermedio.riscv.SesionEjecucionRars;
+import mau.contactoextraterrestre3d.intermedio.riscv.ServicioEjecucionRars;
 import mau.contactoextraterrestre3d.semantico.tabla.AdaptadorTablasVista;
 import mau.contactoextraterrestre3d.semantico.tabla.FormateadorTablas;
 import mau.contactoextraterrestre3d.semantico.tabla.FormateadorTablasConsola;
@@ -48,6 +51,8 @@ public final class ControladorIde
     private final EmisorCodigo emisorCodigo;
     private final AdaptadorCuadruplasVista adaptadorCuadruplas;
     private final ServicioEjecucionC servicioEjecucionC;
+    private final EmisorCodigo emisorRiscV = new EmisorCodigoRiscV();
+    private final ServicioEjecucionRars servicioEjecucionRars = new ServicioEjecucionRars();
 
     public ControladorIde()
     {
@@ -86,17 +91,19 @@ public final class ControladorIde
         ProgramaC3D programaC3D = null;
         TablaTabular tablaCuadruplas = new TablaTabular("CUADRUPLAS C3D", COLUMNAS_CUADRUPLaS, List.of());
         String codigoC = "";
+        String codigoRiscV = "";
 
         if (errores.isEmpty() && !unidades.isEmpty())
         {
             programaC3D = generadorC3D.generar(unidades, resultadoSemantico);
             tablaCuadruplas = adaptadorCuadruplas.construirTabla(programaC3D);
             codigoC = emisorCodigo.emitir(programaC3D);
+            codigoRiscV = emisorRiscV.emitir(programaC3D);
         }
 
         String resumen = construirResumenConsola(archivos.size(), unidades.size(), errores, resultadoSemantico, programaC3D);
 
-        return new ResultadoCompilacionIde(archivos.size(), unidades, resultadoSemantico, tablaTipos, tablaSimbolos, tablaAnotaciones, tablaErrores, errores, programaC3D, tablaCuadruplas, codigoC, resumen);
+        return new ResultadoCompilacionIde(archivos.size(), unidades, resultadoSemantico, tablaTipos, tablaSimbolos, tablaAnotaciones, tablaErrores, errores, programaC3D, tablaCuadruplas, codigoC, codigoRiscV, resumen);
     }
 
     public ResultadoEjecucionC ejecutarCodigoC(String codigoC, String entradaEstandar)
@@ -285,5 +292,15 @@ public final class ControladorIde
             else filas.add(List.of("ERROR", "—", "—", "—", texto));
         }
         return new TablaTabular("ERRORES", columnas, filas);
+    }
+    
+    public Optional<Path> buscarRarsJarPorDefecto()
+    {
+        return servicioEjecucionRars.buscarRarsJarPorDefecto();
+    }
+
+    public SesionEjecucionRars ejecutarCodigoRiscV(Path rutaRarsJar, String codigoRiscV, String entradaInicial, SesionEjecucionRars.EscuchaEjecucion escucha) throws IOException
+    {
+        return servicioEjecucionRars.iniciar(rutaRarsJar, codigoRiscV, entradaInicial, escucha);
     }
 }

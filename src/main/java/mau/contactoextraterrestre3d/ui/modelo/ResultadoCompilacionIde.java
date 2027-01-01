@@ -8,7 +8,7 @@ import mau.contactoextraterrestre3d.intermedio.ProgramaC3D;
 import mau.contactoextraterrestre3d.semantico.tabla.TablaTabular;
 import mau.contactoextraterrestre3d.semantico.verificacion.ResultadoAnalisisSemantico;
 
-public record ResultadoCompilacionIde(int totalArchivos, List<UnidadCompilacion> unidades, ResultadoAnalisisSemantico resultadoSemantico, TablaTabular tablaTipos, TablaTabular tablaSimbolos, TablaTabular tablaAnotaciones, TablaTabular tablaErrores, List<ErrorCompilacion> errores, ProgramaC3D programaC3D, TablaTabular tablaCuadruplas, String codigoC, String resumenConsola)
+public record ResultadoCompilacionIde(int totalArchivos, List<UnidadCompilacion> unidades, ResultadoAnalisisSemantico resultadoSemantico, TablaTabular tablaTipos, TablaTabular tablaSimbolos, TablaTabular tablaAnotaciones, TablaTabular tablaErrores, List<ErrorCompilacion> errores, ProgramaC3D programaC3D, TablaTabular tablaCuadruplas, String codigoC, String codigoRiscV, String resumenConsola)
 {
     public ResultadoCompilacionIde
     {
@@ -21,6 +21,7 @@ public record ResultadoCompilacionIde(int totalArchivos, List<UnidadCompilacion>
         errores = errores == null ? List.of() : List.copyOf(errores);
         Objects.requireNonNull(tablaCuadruplas, "La tabla de cuadruplas es obligatoria");
         codigoC = codigoC == null ? "" : codigoC;
+        codigoRiscV = codigoRiscV == null ? "" : codigoRiscV;
         resumenConsola = resumenConsola == null ? "" : resumenConsola;
     }
 

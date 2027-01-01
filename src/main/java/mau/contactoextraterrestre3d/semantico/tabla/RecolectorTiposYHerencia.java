@@ -163,6 +163,11 @@ final class RecolectorTiposYHerencia
                 }
             }
 
+            if (!ambitoEst.buscarPorNombre(campo.nombre()).isEmpty())
+            {
+                ctx.tablaSimbolos().declararCampo(campo.nombre(), tipoCampo, 0, campo.posicion(), ctx.alertador());
+                continue;
+            }
             int dir = ctx.calculador().reservarCampoEstructura(tipoCampo, campo.dimensiones(), ctx.alertador());
             ctx.tablaSimbolos().declararCampo(campo.nombre(), tipoCampo, dir, campo.posicion(), ctx.alertador());
         }
@@ -196,6 +201,11 @@ final class RecolectorTiposYHerencia
         for (DeclaracionVariable attr : clase.atributos())
         {
             EntradaTipo tipoAttr = ctx.resolverTipoEnAmbitoActual(attr.tipo());
+            if (!ambitoClase.buscarPorNombre(attr.nombre()).isEmpty())
+            {
+                ctx.tablaSimbolos().declararAtributo(attr.nombre(), tipoAttr, attr.acceso(), 0, attr.posicion(), ctx.alertador());
+                continue;
+            }
             int dir = ctx.calculador().reservarAtributoClase(tipoAttr);
             ctx.tablaSimbolos().declararAtributo(attr.nombre(), tipoAttr, attr.acceso(), dir, attr.posicion(), ctx.alertador());
         }
