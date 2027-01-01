@@ -224,10 +224,10 @@ public final class GeneradorC3D
         c3d.tablaRetornos().registrarSubrutina(etiqueta);
 
         c3d.comentario("Funcion " + simFn.firmaLegible());
-        c3d.etiqueta(etiqueta);
+        c3d.inicioSubrutina(etiqueta);
         ctx.entrarSubprograma(lenguaje, null, simFn);
         genSent.generarLista(fn.contenido().sentencias());
-        c3d.saltar(ctx.etiquetaFinActual(), "fin funcion " + fn.nombre());
+        c3d.finSubrutina(ctx.etiquetaFinActual());
     }
 
     private void emitirClase(DeclaracionClase clase, TipoLenguaje lenguaje, Map<Integer, DeclaracionClase> clasesPorIdTipo, ResultadoAnalisisSemantico semantico, ContextoGeneracionC3D ctx, ConstructorC3D c3d, GeneradorExpresionesC3D genExpr, GeneradorSentenciasC3D genSent)
@@ -258,10 +258,10 @@ public final class GeneradorC3D
             c3d.tablaRetornos().registrarSubrutina(etiqueta);
 
             c3d.comentario("Constructor " + simCtor.firmaLegible());
-            c3d.etiqueta(etiqueta);
+            c3d.inicioSubrutina(etiqueta);
             ctx.entrarSubprograma(lenguaje, tipoClase, simCtor);
             genSent.generarLista(ctor.contenido().sentencias());
-            c3d.saltar(ctx.etiquetaFinActual(), "fin constructor " + clase.nombre());
+            c3d.finSubrutina(ctx.etiquetaFinActual());
         }
 
         for (DeclaracionMetodo metodo : clase.metodos())
@@ -277,10 +277,10 @@ public final class GeneradorC3D
             c3d.tablaRetornos().registrarSubrutina(etiqueta);
 
             c3d.comentario("Metodo " + clase.nombre() + "." + simMet.firmaLegible());
-            c3d.etiqueta(etiqueta);
+            c3d.inicioSubrutina(etiqueta);
             ctx.entrarSubprograma(lenguaje, tipoClase, simMet);
             genSent.generarLista(metodo.contenido().sentencias());
-            c3d.saltar(ctx.etiquetaFinActual(), "fin metodo " + metodo.nombre());
+            c3d.finSubrutina(ctx.etiquetaFinActual());
         }
     }
 
@@ -288,7 +288,7 @@ public final class GeneradorC3D
     {
         c3d.tablaRetornos().registrarSubrutina(etiquetaInit);
         c3d.comentario("Inicializador de atributos de " + tipoClase.nombre());
-        c3d.etiqueta(etiquetaInit);
+        c3d.inicioSubrutina(etiquetaInit);
         ctx.entrarInicializadorClase(lenguaje, tipoClase, etiquetaInit);
 
         List<EntradaTipo> jerarquia = new ArrayList<>();
@@ -332,7 +332,7 @@ public final class GeneradorC3D
             }
         }
 
-        c3d.saltar(ctx.etiquetaFinActual(), "fin init " + tipoClase.nombre());
+        c3d.finSubrutina(ctx.etiquetaFinActual());
     }
 
     private Optional<Simbolo> buscarSimboloInvocable(Ambito ambitoContenedor, CategoriaSimbolo categoria, Ambito ambitoObjetivo, ResultadoAnalisisSemantico semantico)

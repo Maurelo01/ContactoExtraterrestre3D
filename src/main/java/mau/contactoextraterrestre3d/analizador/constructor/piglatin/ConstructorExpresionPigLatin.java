@@ -11,6 +11,8 @@ import mau.contactoextraterrestre3d.ast.operador.OpeUnario;
 import mau.contactoextraterrestre3d.base.PosicionCodigo;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.Token;
+import org.antlr.v4.runtime.tree.TerminalNode;
 
 public final class ConstructorExpresionPigLatin extends PigLatinBaseVisitor<Expresion>
 {
@@ -71,8 +73,9 @@ public final class ConstructorExpresionPigLatin extends PigLatinBaseVisitor<Expr
             }
             else if (".".equals(simbolo))
             {
-                String miembro = ctx.getChild(i + 1).getText();
-                actual = new ExprAccesoMiembro(pos, actual, miembro);
+                ParseTree nodoMiembro = ctx.getChild(i + 1);
+                String miembro = nodoMiembro.getText();
+                actual = new ExprAccesoMiembro(posicionNodo(ctx.getChild(i + 1), pos), actual, miembro);
                 i += 2;
             }
             else
@@ -101,25 +104,27 @@ public final class ConstructorExpresionPigLatin extends PigLatinBaseVisitor<Expr
             }
             else if (".".equals(simbolo))
             {
-                String nombre = ctx.getChild(i + 1).getText();
+                ParseTree nodoNombre = ctx.getChild(i + 1);
+                String nombre = nodoNombre.getText();
+                PosicionCodigo posNombre = posicionNodo(ctx.getChild(i + 1), pos);
                 boolean esMetodo = (i + 2 < ctx.getChildCount()) && "(".equals(ctx.getChild(i + 2).getText());
                 if (esMetodo)
                 {
                     ParseTree posibleArgs = ctx.getChild(i + 3);
                     if (posibleArgs instanceof PigLatinParser.ListaArgumentosContext argsCtx)
                     {
-                        actual = new ExprLlamadaMetodo(pos, actual, nombre, construirArgumentos(argsCtx));
+                        actual = new ExprLlamadaMetodo(posNombre, actual, nombre, construirArgumentos(argsCtx));
                         i += 5;
                     }
                     else
                     {
-                        actual = new ExprLlamadaMetodo(pos, actual, nombre, List.of());
+                        actual = new ExprLlamadaMetodo(posNombre, actual, nombre, List.of());
                         i += 4;
                     }
                 }
                 else
                 {
-                    actual = new ExprAccesoMiembro(pos, actual, nombre);
+                    actual = new ExprAccesoMiembro(posNombre, actual, nombre);
                     i += 2;
                 }
             }
@@ -143,7 +148,8 @@ public final class ConstructorExpresionPigLatin extends PigLatinBaseVisitor<Expr
     @Override
     public Expresion visitExprLlamadaMetodo(PigLatinParser.ExprLlamadaMetodoContext ctx)
     {
-        return new ExprLlamadaMetodo(UtilidadesAntlr.posicion(rutaArchivo, ctx), visit(ctx.expresion()), ctx.ID().getText(), construirArgumentos(ctx.listaArgumentos()));
+        PosicionCodigo posMetodo = posicionNodo(ctx.ID(), UtilidadesAntlr.posicion(rutaArchivo, ctx));
+        return new ExprLlamadaMetodo(posMetodo, visit(ctx.expresion()), ctx.ID().getText(), construirArgumentos(ctx.listaArgumentos()));
     }
 
     @Override
@@ -155,7 +161,8 @@ public final class ConstructorExpresionPigLatin extends PigLatinBaseVisitor<Expr
     @Override
     public Expresion visitExprAccesoMiembro(PigLatinParser.ExprAccesoMiembroContext ctx)
     {
-        return new ExprAccesoMiembro(UtilidadesAntlr.posicion(rutaArchivo, ctx), visit(ctx.expresion()), ctx.ID().getText());
+        PosicionCodigo posMiembro = posicionNodo(ctx.ID(), UtilidadesAntlr.posicion(rutaArchivo, ctx));
+        return new ExprAccesoMiembro(posMiembro, visit(ctx.expresion()), ctx.ID().getText());
     }
 
     @Override
@@ -288,5 +295,15 @@ public final class ConstructorExpresionPigLatin extends PigLatinBaseVisitor<Expr
     private Expresion binaria(ParserRuleContext ctx, PigLatinParser.ExpresionContext izq, OpeBinario op, PigLatinParser.ExpresionContext der)
     {
         return new ExprBinaria(UtilidadesAntlr.posicion(rutaArchivo, ctx), visit(izq), op, visit(der));
+    }
+    
+    private PosicionCodigo posicionNodo(ParseTree nodo, PosicionCodigo respaldo)
+    {
+        if (nodo instanceof TerminalNode terminal)
+        {
+            Token token = terminal.getSymbol();
+            return new PosicionCodigo(rutaArchivo, token.getLine(), token.getCharPositionInLine() + 1);
+        }
+        return respaldo;
     }
 }

@@ -180,8 +180,21 @@ final class ContextoConstruccionTabla
     
     String inferirPaquete(UnidadCompilacion unidad)
     {
-        if (unidad.paquete() != null && !unidad.paquete().isBlank()) return unidad.paquete().trim();
-        String archivo = unidad.posicion().rutaArchivo();
+        String carpeta = inferirPaqueteDesdeRuta(unidad.posicion().rutaArchivo());
+        if (unidad.tienePaquete())
+        {
+            String declarado = unidad.paquete().trim();
+            if (declarado.equals(carpeta) || (!declarado.isEmpty() && carpeta.endsWith("." + declarado)))
+            {
+                return declarado;
+            }
+            return carpeta;
+        }
+        return carpeta;
+    }
+
+    private String inferirPaqueteDesdeRuta(String archivo)
+    {
         if (archivo == null || archivo.isBlank()) return "";
         String normalizado = archivo.replace('\\', '/');
         int ultimaBarra = normalizado.lastIndexOf('/');

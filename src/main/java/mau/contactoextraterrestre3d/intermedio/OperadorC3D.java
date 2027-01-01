@@ -34,6 +34,11 @@ public enum OperadorC3D
     LEER_DECIMAL("read_dec"),
     LEER_CARACTER("read_char"),
     LEER_CARACTER_RAW("getchar"),
+    
+    INICIO_SUBRUTINA("begin_proc"),
+    FIN_SUBRUTINA("end_proc"),
+    LLAMAR("call"),
+    INICIO_TABLA_RETORNOS("ret_tables"),
 
     COMENTARIO("//"),
     FIN_PROGRAMA("halt");

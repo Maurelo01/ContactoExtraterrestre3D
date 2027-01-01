@@ -59,7 +59,7 @@ public final class RutinasNativasC3D
     private void emitirPrintStr()
     {
         c3d.tablaRetornos().registrarSubrutina(RT_PRINT_STR);
-        c3d.etiqueta(RT_PRINT_STR);
+        c3d.inicioSubrutina(RT_PRINT_STR);
 
         String tDir = c3d.nuevoTemporal();
         String tPtr = c3d.nuevoTemporal();
@@ -79,13 +79,13 @@ public final class RutinasNativasC3D
         c3d.saltar(lLoop);
 
         c3d.etiqueta(lFin);
-        c3d.saltar(c3d.nombres().etiquetaFinSubrutina(RT_PRINT_STR));
+        c3d.finSubrutina(c3d.nombres().etiquetaFinSubrutina(RT_PRINT_STR));
     }
 
     private void emitirConcatStr()
     {
         c3d.tablaRetornos().registrarSubrutina(RT_CONCAT_STR);
-        c3d.etiqueta(RT_CONCAT_STR);
+        c3d.inicioSubrutina(RT_CONCAT_STR);
 
         String tDirA = c3d.nuevoTemporal();
         String tPtrA = c3d.nuevoTemporal();
@@ -128,13 +128,13 @@ public final class RutinasNativasC3D
         c3d.escribirHeap(ConvencionMemoriaC3D.REGISTRO_H, String.valueOf(ConvencionMemoriaC3D.FIN_CADENA));
         c3d.emitir(OperadorC3D.SUMA, ConvencionMemoriaC3D.REGISTRO_H, "1", ConvencionMemoriaC3D.REGISTRO_H);
         c3d.escribirStack(ConvencionMemoriaC3D.REGISTRO_P, tRes, "retornar ptr concatenado");
-        c3d.saltar(c3d.nombres().etiquetaFinSubrutina(RT_CONCAT_STR));
+        c3d.finSubrutina(c3d.nombres().etiquetaFinSubrutina(RT_CONCAT_STR));
     }
 
     private void emitirEqStr()
     {
         c3d.tablaRetornos().registrarSubrutina(RT_EQ_STR);
-        c3d.etiqueta(RT_EQ_STR);
+        c3d.inicioSubrutina(RT_EQ_STR);
 
         String tDirA = c3d.nuevoTemporal();
         String tPtrA = c3d.nuevoTemporal();
@@ -171,13 +171,13 @@ public final class RutinasNativasC3D
 
         c3d.etiqueta(lFalse);
         c3d.escribirStack(ConvencionMemoriaC3D.REGISTRO_P, "0");
-        c3d.saltar(c3d.nombres().etiquetaFinSubrutina(RT_EQ_STR));
+        c3d.finSubrutina(c3d.nombres().etiquetaFinSubrutina(RT_EQ_STR));
     }
 
     private void emitirIntAStr()
     {
         c3d.tablaRetornos().registrarSubrutina(RT_INT_A_STR);
-        c3d.etiqueta(RT_INT_A_STR);
+        c3d.inicioSubrutina(RT_INT_A_STR);
 
         String tDir = c3d.nuevoTemporal();
         String tVal = c3d.nuevoTemporal();
@@ -210,13 +210,13 @@ public final class RutinasNativasC3D
         c3d.escribirHeap(ConvencionMemoriaC3D.REGISTRO_H, String.valueOf(ConvencionMemoriaC3D.FIN_CADENA));
         c3d.emitir(OperadorC3D.SUMA, ConvencionMemoriaC3D.REGISTRO_H, "1", ConvencionMemoriaC3D.REGISTRO_H);
         c3d.escribirStack(ConvencionMemoriaC3D.REGISTRO_P, tRes);
-        c3d.saltar(c3d.nombres().etiquetaFinSubrutina(RT_INT_A_STR));
+        c3d.finSubrutina(c3d.nombres().etiquetaFinSubrutina(RT_INT_A_STR));
     }
 
     private void emitirDecAStr()
     {
         c3d.tablaRetornos().registrarSubrutina(RT_DEC_A_STR);
-        c3d.etiqueta(RT_DEC_A_STR);
+        c3d.inicioSubrutina(RT_DEC_A_STR);
 
         String tDir = c3d.nuevoTemporal();
         String tVal = c3d.nuevoTemporal();
@@ -315,13 +315,13 @@ public final class RutinasNativasC3D
         c3d.escribirHeap(ConvencionMemoriaC3D.REGISTRO_H, String.valueOf(ConvencionMemoriaC3D.FIN_CADENA));
         c3d.emitir(OperadorC3D.SUMA, ConvencionMemoriaC3D.REGISTRO_H, "1", ConvencionMemoriaC3D.REGISTRO_H);
         c3d.escribirStack(ConvencionMemoriaC3D.REGISTRO_P, tRes);
-        c3d.saltar(c3d.nombres().etiquetaFinSubrutina(RT_DEC_A_STR));
+        c3d.finSubrutina(c3d.nombres().etiquetaFinSubrutina(RT_DEC_A_STR));
     }
 
     private void emitirLeerStr()
     {
         c3d.tablaRetornos().registrarSubrutina(RT_LEER_STR);
-        c3d.etiqueta(RT_LEER_STR);
+        c3d.inicioSubrutina(RT_LEER_STR);
 
         String tRes = c3d.nuevoTemporal();
         String tCh = c3d.nuevoTemporal();
@@ -342,13 +342,13 @@ public final class RutinasNativasC3D
         c3d.escribirHeap(ConvencionMemoriaC3D.REGISTRO_H, String.valueOf(ConvencionMemoriaC3D.FIN_CADENA));
         c3d.emitir(OperadorC3D.SUMA, ConvencionMemoriaC3D.REGISTRO_H, "1", ConvencionMemoriaC3D.REGISTRO_H);
         c3d.escribirStack(ConvencionMemoriaC3D.REGISTRO_P, tRes);
-        c3d.saltar(c3d.nombres().etiquetaFinSubrutina(RT_LEER_STR));
+        c3d.finSubrutina(c3d.nombres().etiquetaFinSubrutina(RT_LEER_STR));
     }
 
     private void emitirStrAInt()
     {
         c3d.tablaRetornos().registrarSubrutina(RT_STR_A_INT);
-        c3d.etiqueta(RT_STR_A_INT);
+        c3d.inicioSubrutina(RT_STR_A_INT);
 
         String tDir = c3d.nuevoTemporal();
         String tPtr = c3d.nuevoTemporal();
@@ -405,13 +405,13 @@ public final class RutinasNativasC3D
         c3d.etiqueta(lFin);
         c3d.emitir(OperadorC3D.MULTIPLICACION, tRes, tSigno, tRes);
         c3d.escribirStack(ConvencionMemoriaC3D.REGISTRO_P, tRes);
-        c3d.saltar(c3d.nombres().etiquetaFinSubrutina(RT_STR_A_INT));
+        c3d.finSubrutina(c3d.nombres().etiquetaFinSubrutina(RT_STR_A_INT));
     }
 
     private void emitirStrADec()
     {
         c3d.tablaRetornos().registrarSubrutina(RT_STR_A_DEC);
-        c3d.etiqueta(RT_STR_A_DEC);
+        c3d.inicioSubrutina(RT_STR_A_DEC);
 
         String tDir = c3d.nuevoTemporal();
         String tPtr = c3d.nuevoTemporal();
@@ -488,7 +488,7 @@ public final class RutinasNativasC3D
         c3d.etiqueta(lFin);
         c3d.emitir(OperadorC3D.MULTIPLICACION, tRes, tSigno, tRes);
         c3d.escribirStack(ConvencionMemoriaC3D.REGISTRO_P, tRes);
-        c3d.saltar(c3d.nombres().etiquetaFinSubrutina(RT_STR_A_DEC));
+        c3d.finSubrutina(c3d.nombres().etiquetaFinSubrutina(RT_STR_A_DEC));
     }
 
     private void emitirDigitosEnterosPositivosEnHeap(String tEnteroPositivo)

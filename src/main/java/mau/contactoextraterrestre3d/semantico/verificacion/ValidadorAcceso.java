@@ -33,10 +33,10 @@ public final class ValidadorAcceso
 
         ModificadorAcceso acceso = miembro.acceso();
         if (acceso == ModificadorAcceso.PUBLICO) return ResultadoAcceso.ok();
+        if (claseDesde != null && claseDesde.id() == clasePropietaria.id()) return ResultadoAcceso.ok();
 
         if (acceso == ModificadorAcceso.PRIVADO)
         {
-            if (claseDesde != null && claseDesde.id() == clasePropietaria.id()) return ResultadoAcceso.ok();
             return ResultadoAcceso.denegado("Miembro '" + miembro.firmaLegible() + "' de '" + clasePropietaria.nombre() + "' es PRIVADO y no es accesible desde aqui");
         }
 

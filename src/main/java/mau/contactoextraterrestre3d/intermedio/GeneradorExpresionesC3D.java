@@ -5,6 +5,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import mau.contactoextraterrestre3d.ast.expresion.*;
 import mau.contactoextraterrestre3d.ast.operador.OpeBinario;
 import mau.contactoextraterrestre3d.ast.operador.OpeUnario;
@@ -423,6 +425,11 @@ public final class GeneradorExpresionesC3D implements VisitanteExpresion<String>
         
         args.addAll(evaluados);
 
+        if (destino.categoria() == CategoriaSimbolo.METODO && ctx.claseActual() != null)
+        {
+            return emitirLlamadaPolimorfica(ctx.claseActual(), destino, args, destino.firmaLegible());
+        }
+
         String etiqueta = ctx.etiquetaDe(destino);
         boolean devuelveValor = !destino.tipo().esVacio();
         String ret = ctx.invocarSubrutinaConGuardado(etiqueta, args, devuelveValor, destino.firmaLegible());
@@ -450,10 +457,8 @@ public final class GeneradorExpresionesC3D implements VisitanteExpresion<String>
         args.add(tReceptor);
         args.addAll(evaluados);
 
-        String etiqueta = ctx.etiquetaDe(metodo);
-        boolean devuelveValor = !metodo.tipo().esVacio();
-        String ret = ctx.invocarSubrutinaConGuardado(etiqueta, args, devuelveValor, metodo.firmaLegible());
-        return ret != null ? ret : "0";
+        EntradaTipo tipoReceptor = ctx.tipoDe(nodo.receptor());
+        return emitirLlamadaPolimorfica(tipoReceptor, metodo, args, metodo.firmaLegible());
     }
 
     @Override
@@ -1005,5 +1010,93 @@ public final class GeneradorExpresionesC3D implements VisitanteExpresion<String>
     {
         String limpio = texto.replace("\n", "\\n").replace("\r", "\\r");
         return limpio.length() <= 20 ? limpio : limpio.substring(0, 20) + "...";
+    }
+    
+    private String emitirLlamadaPolimorfica(EntradaTipo tipoReceptorEstatico, Simbolo metodoEstatico, List<String> argsConThis, String descripcion)
+    {
+        boolean devuelveValor = !metodoEstatico.tipo().esVacio();
+        String etiquetaBase = ctx.etiquetaDe(metodoEstatico);
+
+        if (tipoReceptorEstatico == null || !tipoReceptorEstatico.esClase())
+        {
+            String ret = ctx.invocarSubrutinaConGuardado(etiquetaBase, argsConThis, devuelveValor, descripcion);
+            return ret != null ? ret : "0";
+        }
+
+        Map<String, List<Integer>> idsPorEtiqueta = new LinkedHashMap<>();
+        for (EntradaTipo candidata : ctx.tablas().tablaTipos().listarTipos())
+        {
+            if (!candidata.esClase()) continue;
+            if (candidata.id() != tipoReceptorEstatico.id() && !candidata.heredaDe(tipoReceptorEstatico)) continue;
+
+            Simbolo impl = resolverImplementacionEnJerarquia(candidata, metodoEstatico);
+            String etiqImpl = ctx.etiquetaDe(impl);
+            idsPorEtiqueta.computeIfAbsent(etiqImpl, k -> new ArrayList<>()).add(candidata.id());
+        }
+
+        if (idsPorEtiqueta.size() <= 1)
+        {
+            String etiqUnica = idsPorEtiqueta.isEmpty() ? etiquetaBase : idsPorEtiqueta.keySet().iterator().next();
+            String ret = ctx.invocarSubrutinaConGuardado(etiqUnica, argsConThis, devuelveValor, descripcion);
+            return ret != null ? ret : "0";
+        }
+
+        String tClassId = c3d.nuevoTemporal();
+        c3d.leerHeap(argsConThis.get(0), tClassId, "classId despacho polimorfico");
+
+        String tRes = devuelveValor ? c3d.nuevoTemporal() : null;
+        String lFin = c3d.nuevaEtiqueta();
+
+        var ramas = new ArrayList<>(idsPorEtiqueta.entrySet());
+        List<String> etiquetasRamas = new ArrayList<>(ramas.size());
+        String etiquetaFallback = null;
+
+        for (Map.Entry<String, List<Integer>> rama : ramas)
+        {
+            String lRama = c3d.nuevaEtiqueta();
+            etiquetasRamas.add(lRama);
+            if (rama.getKey().equals(etiquetaBase)) etiquetaFallback = lRama;
+        }
+        if (etiquetaFallback == null) etiquetaFallback = etiquetasRamas.get(0);
+
+        for (int i = 0; i < ramas.size(); i++)
+        {
+            String lRama = etiquetasRamas.get(i);
+            if (lRama.equals(etiquetaFallback)) continue;
+            for (Integer classId : ramas.get(i).getValue())
+            {
+                c3d.ifIgual(tClassId, String.valueOf(classId), lRama, "despacho -> " + ramas.get(i).getKey());
+            }
+        }
+        c3d.saltar(etiquetaFallback, "despacho por defecto");
+
+        for (int i = 0; i < ramas.size(); i++)
+        {
+            c3d.etiqueta(etiquetasRamas.get(i));
+            String ret = ctx.invocarSubrutinaConGuardado(ramas.get(i).getKey(), argsConThis, devuelveValor, descripcion);
+            if (devuelveValor && ret != null) c3d.copiar(tRes, ret);
+            c3d.saltar(lFin);
+        }
+
+        c3d.etiqueta(lFin);
+        return tRes != null ? tRes : "0";
+    }
+
+    private Simbolo resolverImplementacionEnJerarquia(EntradaTipo claseConcreta, Simbolo metodoBase)
+    {
+        EntradaTipo cursor = claseConcreta;
+        while (cursor != null)
+        {
+            Optional<Ambito> ambOpt = ctx.tablas().ambitoDeTipo(cursor);
+            if (ambOpt.isPresent())
+            {
+                for (Simbolo s : ambOpt.get().simbolosLocales())
+                {
+                    if (s.categoria() == CategoriaSimbolo.METODO && s.firma().equals(metodoBase.firma())) return s;
+                }
+            }
+            cursor = cursor.padre();
+        }
+        return metodoBase;
     }
 }

@@ -106,6 +106,13 @@
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/intermedio/SesionEjecucionC.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/intermedio/TablaRetornos.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/intermedio/UbicacionMemoria.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/intermedio/riscv/CargadorOperandosRiscV.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/intermedio/riscv/ConvencionMemoriaRiscV.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/intermedio/riscv/EmisorCodigoRiscV.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/intermedio/riscv/PoolConstantesRiscV.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/intermedio/riscv/ServicioEjecucionRars.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/intermedio/riscv/SesionEjecucionRars.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/intermedio/riscv/TraductorInstruccionRiscV.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/AdaptadorTablasVista.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/Ambito.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/semantico/tabla/CalculadorDireccion.java
@@ -172,6 +179,7 @@
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/panel/NumeroLineaEditor.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/panel/PanelExploradorProyecto.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/panel/PanelSalidaC3D.java
+/home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/panel/PanelSalidaRiscV.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/panel/PanelTablaResultados.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/resaltado/AnalizadorTokensResaltado.java
 /home/mauricio/Escritorio/Tarea/Compiladores 2/ContactoExtraterrestre3D/src/main/java/mau/contactoextraterrestre3d/ui/resaltado/ColoresSintaxis.java

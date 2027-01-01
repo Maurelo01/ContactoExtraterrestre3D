@@ -279,14 +279,14 @@ public class PanelSalidaC3D extends javax.swing.JPanel
         String actual = areaConsola.getText();
         StringBuilder pie = new StringBuilder();
         if (!actual.isEmpty() && !actual.endsWith("\n")) pie.append('\n');
-        pie.append("\n--- ");
+        pie.append("\n");
         if (detenidaPorUsuario)
         {
-            pie.append("Ejecucion detenida por el usuario (").append(res.duracionMs()).append(" ms) ---");
+            pie.append("Ejecucion detenida por el usuario (").append(res.duracionMs()).append(" ms) ");
         }
         else
         {
-            pie.append("Finalizado con codigo ").append(res.codigoSalida()).append(" en ").append(res.duracionMs()).append(" ms ---");
+            pie.append("Finalizado con codigo ").append(res.codigoSalida()).append(" en ").append(res.duracionMs()).append(" ms");
         }
         agregarAConsola(pie.toString());
     }
