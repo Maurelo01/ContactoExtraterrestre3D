@@ -248,6 +248,6 @@ grammar Zetariano;
         ID: [a-zA-Z_][a-zA-Z0-9_]*;
 
     // COMENTARIOS Y ESPACIOS
-        COMENTARIO_LINEA: '//' ~[\r\n]* -> skip;
-        COMENTARIO_BLOQUE: '/*' .*? '*/' -> skip;
+        COMENTARIO_LINEA: '//' ~[\r\n]* -> channel(HIDDEN);
+        COMENTARIO_BLOQUE: '/*' .*? '*/' -> channel(HIDDEN);
         ESPACIOS: [ \t\r\n]+ -> skip;

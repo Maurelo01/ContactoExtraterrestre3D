@@ -107,7 +107,7 @@ public class PanelSalidaC3D extends javax.swing.JPanel
         scrollCodigo.setRowHeaderView(new NumeroLineaEditor(areaCodigoC));
 
         JPanel panelEntrada = new JPanel(new BorderLayout());
-        panelEntrada.setBorder(BorderFactory.createTitledBorder("Entrada pre-cargada"));
+        panelEntrada.setBorder(BorderFactory.createTitledBorder("Entrada inicial (opcional)"));
         panelEntrada.add(new JScrollPane(areaEntrada), BorderLayout.CENTER);
 
         JPanel barraInteractiva = new JPanel(new BorderLayout(4, 0));
@@ -117,7 +117,7 @@ public class PanelSalidaC3D extends javax.swing.JPanel
         barraInteractiva.add(btnEnviar, BorderLayout.EAST);
 
         JPanel panelConsola = new JPanel(new BorderLayout());
-        panelConsola.setBorder(BorderFactory.createTitledBorder("Salida de ejecucion"));
+        panelConsola.setBorder(BorderFactory.createTitledBorder("Salida ejecucion gcc"));
         panelConsola.add(new JScrollPane(areaConsola), BorderLayout.CENTER);
         panelConsola.add(barraInteractiva, BorderLayout.SOUTH);
 

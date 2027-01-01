@@ -1,9 +1,11 @@
 package mau.contactoextraterrestre3d.intermedio.riscv;
 
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -14,12 +16,35 @@ public final class ServicioEjecucionRars
 
     public Optional<Path> buscarRarsJarPorDefecto()
     {
-        for (String candidata : RUTAS_CANDIDATAS)
+        List<Path> bases = new ArrayList<>();
+        directorioEjecutable().ifPresent(bases::add);
+        bases.add(Path.of("").toAbsolutePath().normalize());
+
+        for (Path base : bases)
         {
-            Path p = Path.of(candidata).toAbsolutePath().normalize();
-            if (Files.isRegularFile(p)) return Optional.of(p);
+            for (String candidata : RUTAS_CANDIDATAS)
+            {
+                Path p = base.resolve(candidata).toAbsolutePath().normalize();
+                if (Files.isRegularFile(p)) return Optional.of(p);
+            }
         }
         return Optional.empty();
+    }
+    
+    private Optional<Path> directorioEjecutable()
+    {
+        try
+        {
+            var codeSource = ServicioEjecucionRars.class.getProtectionDomain().getCodeSource();
+            if (codeSource == null || codeSource.getLocation() == null) return Optional.empty();
+            Path ubicacion = Path.of(codeSource.getLocation().toURI()).toAbsolutePath().normalize();
+            Path dir = Files.isDirectory(ubicacion) ? ubicacion : ubicacion.getParent();
+            return Optional.ofNullable(dir);
+        }
+        catch (URISyntaxException | SecurityException ex)
+        {
+            return Optional.empty();
+        }
     }
 
     public SesionEjecucionRars iniciar(Path rutaRarsJar, String codigoRiscV, String entradaInicial, SesionEjecucionRars.EscuchaEjecucion escucha) throws IOException
